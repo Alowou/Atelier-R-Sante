@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier R Santé et Finance</title>
+<meta name="claude:search" content="Plateforme d'entraînement à R et dplyr sur des bases fictives de santé et de crédit bancaire, qui s'exécute dans le navigateur grâce à webR. On choisit une base, on écrit du code R, on range la réponse dans un objet et on la fait vérifier, avec indice et solution commentée. Mise en page sobre noir et blanc avec accent vermillon, liste de défis par niveau, éditeur et description des tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eeeb);--mut:light-dark(#5c5c5c,#b5aca7);--line:light-dark(#e3e0dd,#3a2f2a);--soft:light-dark(#f6f4f2,#1d1613);--acc:#ff4a1c;--acc2:light-dark(#c42d08,#ff7a55);--code:light-dark(#fbfaf9,#0c0806)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Sofia Sans Condensed','Arial Narrow',sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);padding:0 16px}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:22px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;max-width:1400px;margin:auto}
+header h1{font-size:clamp(34px,5vw,52px)}
+header h1 b{color:var(--acc)}
+header p{margin:6px 0 0;max-width:62ch;opacity:.85}
+.prog{min-width:220px;flex:0 1 300px}
+.prog span{font-size:15px}.prog strong{font-family:'Sofia Sans Condensed',sans-serif;font-size:34px;color:var(--acc)}
+.bar{height:8px;background:color-mix(in srgb,var(--bg) 25%,transparent);border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;max-width:1400px;margin:20px auto 0}
+.themes button{border:0;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--bg) 10%,transparent);color:var(--bg);text-align:left;padding:14px 16px;min-height:88px;display:grid;gap:2px;align-content:start}
+.themes button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.themes b{font-family:'Sofia Sans Condensed',sans-serif;font-size:22px}
+.themes small{font-size:14px;opacity:.8}
+.themes button[aria-pressed=true] small em{color:var(--acc2)}
+.themes em{font-style:normal;font-weight:600}
+@media(max-width:760px){.themes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.themes button{flex:0 0 70%;scroll-snap-align:start}}
+</style>
+<header>
+<div class="top">
+<div><h1>Atelier R <b>Santé et Finance</b></h1>
+<p>Apprendre R et dplyr sur des données de santé et de crédit. Six bases fictives (cinq en santé, une en banque), 100 défis du premier filtre aux fenêtres glissantes, avec indice, vérification automatique et solution commentée. R tourne dans ton navigateur.</p></div>
+<div class="prog"><span><strong id="nOk">0</strong> défis réussis sur <span id="nTot">0</span></span><div class="bar"><i id="barI"></i></div></div>
+</div>
+<nav class="themes" id="themes" aria-label="Bases de données"></nav>
+</header>
+
+<style>
+main{max-width:1400px;margin:auto;padding:18px max(4vw,16px) 40px;display:grid;grid-template-columns:260px minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:1180px){main{grid-template-columns:240px minmax(0,1fr)}#schema{grid-column:1/-1}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+#status{grid-column:1/-1;margin:0;color:var(--mut);font-size:15px}
+aside nav{display:grid;gap:4px}
+.lvl{margin:14px 0 4px;display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.lvl small{color:var(--mut);font-weight:400}
+.d{border:0;border-radius:8px;text-align:left;display:flex;gap:10px;align-items:center;padding:6px 10px;font-size:15px;background:none;width:100%}
+.d:hover{background:var(--soft)}
+.d[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.d i{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--mut);display:grid;place-items:center;font-style:normal;font-size:12px}
+.d.ok i{background:var(--acc);border-color:var(--acc);color:#fff}
+.sand{font-weight:600}
+@media(max-width:760px){aside nav{max-height:260px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:6px}}
+</style>
+<main>
+<p id="status">Chargement de R dans ton navigateur, environ 30 Mo la première fois…</p>
+<aside><nav id="list" aria-label="Défis"></nav></aside>
+
+<style>
+.card{border:1.5px solid var(--line);border-radius:14px;padding:20px}
+#enonce h2{font-size:clamp(28px,3.4vw,40px)}
+.tag{display:inline-block;margin:10px 0 0;padding:3px 10px;border-radius:20px;background:var(--soft);font-size:14px}
+#eTxt{font-size:17px;margin:14px 0 0;max-width:70ch}
+details{border-top:1.5px solid var(--line);margin-top:16px;padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px;counter-reset:s}
+.steps div{background:var(--soft);border-radius:10px;padding:10px;font-size:14px}
+.steps b{display:block;font-family:'JetBrains Mono',monospace;color:var(--acc2)}
+.ed{margin-top:18px;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--code)}
+.ed header{all:unset;display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1.5px solid var(--line);font-size:14px;color:var(--mut)}
+textarea{display:block;width:100%;min-height:190px;border:0;background:transparent;color:var(--ink);font:15px/1.6 'JetBrains Mono',ui-monospace,monospace;padding:14px;resize:vertical;tab-size:2}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1.5px solid var(--line)}
+.btns .run{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btns .chk{background:var(--ink);color:var(--bg);font-weight:600}
+.btns small{margin-left:auto;align-self:center;color:var(--mut);font-size:13px}
+#msg{margin:14px 0 0;padding:12px 14px;border-radius:10px;display:none}
+#msg.on{display:block}
+#msg.good{background:var(--acc);color:#fff}
+#msg.bad{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc2)}
+#msg.info{background:var(--soft)}
+#sol{display:none;margin-top:14px}
+#sol.on{display:block}
+pre{margin:8px 0 0;background:var(--code);border:1.5px solid var(--line);border-radius:10px;padding:12px;font:14px/1.6 'JetBrains Mono',monospace;overflow-x:auto}
+#res{margin-top:18px}
+#res h3{font-size:24px;display:flex;justify-content:space-between;align-items:baseline}
+#res h3 small{font-family:'Instrument Sans',sans-serif;font-weight:400;font-size:14px;color:var(--mut)}
+table{border-collapse:collapse;font-size:14px;margin-top:8px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;background:var(--soft);position:sticky;top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.null{color:var(--mut);font-style:italic}
+.tw{max-height:420px;overflow:auto;border:1.5px solid var(--line);border-radius:10px}
+.empty{color:var(--mut);margin:8px 0 0}
+</style>
+<section>
+<div class="card" id="enonce">
+<h2 id="eTitre">Bac à sable</h2>
+<span class="tag" id="eTag">Exploration libre</span>
+<p id="eTxt">Écris n'importe quelle requête sur la base pour explorer les données.</p>
+<details><summary>Les gestes de base en dplyr, avec leur équivalent Stata</summary>
+<div class="steps">
+<div><b>filter()</b>Garder des lignes. Stata : keep if.</div>
+<div><b>select()</b>Garder des colonnes. Stata : keep a b.</div>
+<div><b>arrange()</b>Trier. Stata : sort, gsort.</div>
+<div><b>group_by() |> summarise()</b>Résumer par groupe. Stata : collapse.</div>
+<div><b>inner_join()</b>Fusionner deux tables. Stata : merge.</div>
+</div><p style="font-size:14px;color:var(--mut);margin:10px 0 0">Les tables sont déjà chargées en data.frames, sous leur nom (par exemple patients). dplyr est chargé, et le R de base marche aussi. Pour un défi, range ta réponse dans l'objet resultat.</p></details>
+<div id="sol"><b>Solution commentée</b><pre id="solCode"></pre><p id="solTxt"></p></div>
+</div>
+<div class="ed">
+<header><span>Ton code</span><span>R · dplyr</span></header>
+<label for="sql" class="sr" style="position:absolute;left:-9999px">Code R</label>
+<textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="btns">
+<button class="run" id="bRun">Lancer</button>
+<button class="chk" id="bChk">Vérifier</button>
+<button id="bHint">Indice</button>
+<button id="bSol">Solution</button>
+<small>Ctrl + Entrée pour lancer</small>
+</div>
+</div>
+<p id="msg" role="status"></p>
+<div id="res"><h3>Résultat <small id="resN"></small></h3><div id="resBody"><p class="empty">Lance ton code pour voir le résultat ici.</p></div><pre id="out" hidden></pre><img id="img" alt="Graphique produit par ton code" hidden style="max-width:100%;margin-top:10px;border:1.5px solid var(--line);border-radius:10px"></div>
+</section>
+
+<style>
+#schema h3{font-size:24px}
+#schema>p{font-size:14px;color:var(--mut);margin:6px 0 10px}
+#q{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:16px 'Instrument Sans',sans-serif;background:var(--bg);color:var(--ink)}
+.tb{border:1.5px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}
+.tb>button{all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;box-sizing:border-box;padding:10px 12px;font:600 15px 'JetBrains Mono',monospace;background:var(--soft)}
+.tb>button small{font:13px 'Instrument Sans',sans-serif;color:var(--mut)}
+.tb>p{margin:0;padding:8px 12px 0;font-size:14px;color:var(--mut)}
+.cols{display:grid;padding:6px 6px 10px}
+.cols button{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:5px 6px;border-radius:6px;font-size:14px}
+.cols button:hover,.cols button:focus-visible{background:var(--soft);outline:none}
+.cols code{font:14px 'JetBrains Mono',monospace}
+.cols em{font-style:normal;font-size:12px;color:var(--acc2)}
+.cols span{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.foot button{font-size:14px}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+</style>
+<aside id="schema">
+<h3>Tables et colonnes</h3>
+<p>Chaque table est un data.frame déjà chargé. Clique sur un nom pour l'insérer dans ton code. « réf. » signale une colonne qui renvoie à une autre table.</p>
+<label for="q" style="position:absolute;left:-9999px">Chercher une table ou une colonne</label>
+<input id="q" type="search" placeholder="Chercher une table ou une colonne">
+<div id="tabs"></div>
+<div class="foot"><button id="bReset">Recharger la base</button><button id="bClear">Effacer ma progression</button></div>
+<p class="note">Données inventées pour l'apprentissage. Les noms de lieux, les codes d'actes et les chiffres ne décrivent aucune situation réelle.</p>
+</aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
+<script type="text/plain" id="helper">options(dplyr.summarise.inform = FALSE, warn = 1)
+.BASE <- new.env()
+
+.charger <- function(dossier) {
+  # Lit chaque fichier CSV du dossier et le range dans .BASE sous le nom de la table
+  rm(list = ls(.BASE), envir = .BASE)
+  for (f in list.files(dossier, pattern = "\\.csv$")) {
+    nom <- sub("\\.csv$", "", f)
+    assign(nom, utils::read.csv(file.path(dossier, f), na.strings = "", stringsAsFactors = FALSE, encoding = "UTF-8"), envir = .BASE)
+  }
+  invisible(TRUE)
+}
+
+.lancer <- function(code) {
+  # Exécute le code dans un environnement neuf qui contient une copie des tables
+  env <- new.env(parent = globalenv())
+  for (n in ls(.BASE)) assign(n, get(n, envir = .BASE), envir = env)
+  exprs <- parse(text = code, keep.source = FALSE)
+  valeur <- NULL
+  sortie <- utils::capture.output({
+    for (e in exprs) {
+      v <- withVisible(eval(e, envir = env))
+      if (v$visible) valeur <- v$value
+    }
+  })
+  if (exists("resultat", envir = env, inherits = FALSE)) valeur <- get("resultat", envir = env)
+  list(env = env, valeur = valeur, sortie = paste(sortie, collapse = "\n"))
+}
+
+.tableau <- function(x) {
+  # Met n'importe quel résultat sous forme de data.frame à colonnes simples
+  if (is.null(x)) return(NULL)
+  if (inherits(x, "table") && length(dim(x)) == 2) {
+    m <- unclass(x)
+    df <- as.data.frame.matrix(m, stringsAsFactors = FALSE)
+    df <- cbind(data.frame(ligne = rownames(m), stringsAsFactors = FALSE), df)
+    rownames(df) <- NULL
+    return(df)
+  }
+  if (is.array(x) && length(dim(x)) == 1) {
+    v <- as.vector(x); nm <- dimnames(x)[[1]]
+    if (!is.null(nm)) return(data.frame(nom = nm, valeur = v, stringsAsFactors = FALSE))
+    return(data.frame(valeur = v, stringsAsFactors = FALSE))
+  }
+  if (inherits(x, "table") || (is.atomic(x) && is.null(dim(x)))) {
+    v <- unclass(x)
+    if (!is.null(dim(v))) { nm <- dimnames(v)[[1]]; v <- as.vector(v); names(v) <- nm }
+    if (!is.null(names(v))) return(data.frame(nom = names(v), valeur = unname(v), stringsAsFactors = FALSE))
+    return(data.frame(valeur = v, stringsAsFactors = FALSE))
+  }
+  if (is.matrix(x)) {
+    df <- as.data.frame(x, stringsAsFactors = FALSE)
+    if (!is.null(rownames(x))) df <- cbind(data.frame(ligne = rownames(x), stringsAsFactors = FALSE), df)
+    rownames(df) <- NULL
+    return(df)
+  }
+  if (is.data.frame(x)) {
+    df <- as.data.frame(x, stringsAsFactors = FALSE)
+    if (.row_names_info(df) > 0 && !all(grepl("^[0-9]+$", rownames(df)))) {
+      df <- cbind(data.frame(ligne = rownames(df), stringsAsFactors = FALSE), df)
+    }
+    rownames(df) <- NULL
+    return(df)
+  }
+  data.frame(valeur = paste(utils::capture.output(print(x)), collapse = "\n"), stringsAsFactors = FALSE)
+}
+
+.cellules <- function(v) {
+  if (is.factor(v)) v <- as.character(v)
+  if (is.logical(v)) return(ifelse(is.na(v), "∅", ifelse(v, "1", "0")))
+  if (is.numeric(v)) {
+    t <- sub("\\.$", "", sub("0+$", "", sprintf("%.2f", round(v, 2))))
+    t[t %in% c("-0", "")] <- "0"
+    t[is.na(v)] <- "∅"
+    return(t)
+  }
+  t <- as.character(v)
+  t[is.na(t)] <- "∅"
+  t
+}
+
+.lignes <- function(df) {
+  if (nrow(df) == 0) return(character(0))
+  m <- vapply(df, .cellules, character(nrow(df)))
+  if (is.null(dim(m))) m <- matrix(m, nrow = nrow(df))
+  apply(m, 1, paste, collapse = "\u001f")
+}
+
+.affichage <- function(valeur) {
+  df <- .tableau(valeur)
+  if (is.null(df)) return(NULL)
+  vue <- utils::head(df, 500)
+  for (j in seq_along(vue)) if (inherits(vue[[j]], c("Date", "difftime", "factor"))) vue[[j]] <- as.character(vue[[j]])
+  list(columns = I(names(df)), rows = jsonlite::toJSON(vue, dataframe = "values", na = "null", digits = NA), n = nrow(df))
+}
+
+.json <- function(x) as.character(jsonlite::toJSON(x, auto_unbox = TRUE, na = "null", null = "null", digits = NA, json_verbatim = TRUE))
+
+.message <- function(e) {
+  m <- conditionMessage(e)
+  sub("^<text>:", "Ligne ", m)
+}
+
+.proche <- function(mot, noms) {
+  if (!length(noms) || !nzchar(mot)) return(NULL)
+  d <- utils::adist(mot, noms, ignore.case = TRUE)[1, ]
+  if (min(d) <= max(2, nchar(mot) %/% 3)) noms[which.min(d)] else NULL
+}
+
+.piste <- function(e) {
+  # Traduit les erreurs fréquentes en conseil, avec le nom le plus proche
+  m <- conditionMessage(e)
+  if (!is.null(e$parent)) m <- paste(m, conditionMessage(e$parent))
+  colonnes <- unique(unlist(lapply(ls(.BASE), function(t) names(get(t, envir = .BASE)))))
+  tables <- ls(.BASE)
+  vous <- function(p) if (is.null(p)) "" else paste0(" Voulais-tu dire \u00ab ", p, " \u00bb ?")
+  if (grepl("object '[^']+' not found", m)) {
+    nom <- sub(".*object '([^']+)' not found.*", "\\1", m)
+    return(paste0("L'objet \u00ab ", nom, " \u00bb n'existe pas.", vous(.proche(nom, c(colonnes, tables, "resultat"))),
+                  " Dans dplyr, les colonnes s'\u00e9crivent sans guillemets. Les tables disponibles sont ", paste(tables, collapse = ", "), "."))
+  }
+  if (grepl("could not find function", m)) {
+    nom <- sub('.*could not find function "([^"]+)".*', "\\1", m)
+    f <- c(ls("package:dplyr"), ls("package:base"), ls("package:stats"), ls("package:utils"))
+    return(paste0("La fonction \u00ab ", nom, " \u00bb n'existe pas.", vous(.proche(nom, f))))
+  }
+  if (grepl("instead of `==`|named input", m)) return("Pour comparer dans filter(), \u00e9cris == (deux signes \u00e9gal). Un seul = sert \u00e0 nommer un argument.")
+  if (grepl("unexpected end of input|unexpected INCOMPLETE", m)) return("Une parenth\u00e8se ou un guillemet n'est pas ferm\u00e9. Compte les ( et les ).")
+  if (grepl("unexpected '='", m)) return("Pour comparer, \u00e9cris == (deux signes \u00e9gal). Pour cr\u00e9er un objet, utilise <-.")
+  if (grepl("unexpected", m)) return("Erreur de syntaxe : v\u00e9rifie les virgules, les parenth\u00e8ses et les guillemets autour de la ligne indiqu\u00e9e. Avec le pipe, |> doit finir la ligne, pas commencer la suivante.")
+  if (grepl("non-numeric argument|not numeric or logical", m)) return("Tu fais un calcul sur du texte. Convertis avec as.numeric(), as.integer() ou as.Date() pour les dates.")
+  if (grepl("must be size|differing number of rows|replacement has", m)) return("Les longueurs ne correspondent pas. V\u00e9rifie que tes colonnes viennent de la m\u00eame table, ou fais d'abord une jointure.")
+  if (grepl("join columns|by = ", m)) return("Pr\u00e9cise la colonne commune avec by = 'nom_de_colonne'.")
+  "Relis la ligne indiqu\u00e9e, puis affiche le r\u00e9sultat interm\u00e9diaire (par exemple head(table)) pour voir o\u00f9 \u00e7a coince."
+}
+
+.executer <- function(code) {
+  r <- tryCatch(.lancer(code), error = function(e) e)
+  if (inherits(r, "error")) return(.json(list(ok = FALSE, erreur = .message(r), piste = .piste(r))))
+  t <- .affichage(r$valeur)
+  if (!is.null(t)) t$rows <- structure(as.character(t$rows), class = "json")
+  .json(list(ok = TRUE, sortie = r$sortie, table = t))
+}
+
+.verifier <- function(code, solution, ordre) {
+  r <- tryCatch(.lancer(code), error = function(e) e)
+  if (inherits(r, "error")) return(.json(list(verdict = "erreur", erreur = .message(r), piste = .piste(r))))
+  t <- .affichage(r$valeur)
+  if (!is.null(t)) t$rows <- structure(as.character(t$rows), class = "json")
+  rep <- list(sortie = r$sortie, table = t)
+  if (!exists("resultat", envir = r$env, inherits = FALSE)) { rep$verdict <- "absent"; return(.json(rep)) }
+  a <- .tableau(r$valeur); b <- .tableau(.lancer(solution)$valeur)
+  if (ncol(a) != ncol(b)) { rep$verdict <- "colonnes"; rep$obtenu <- ncol(a); rep$attendu <- ncol(b) }
+  else if (nrow(a) != nrow(b)) { rep$verdict <- "lignes"; rep$obtenu <- nrow(a); rep$attendu <- nrow(b) }
+  else {
+    la <- .lignes(a); lb <- .lignes(b)
+    if (identical(la, lb) || (!ordre && identical(sort(la), sort(lb)))) rep$verdict <- "ok"
+    else if (identical(sort(la), sort(lb))) rep$verdict <- "ordre"
+    else rep$verdict <- "valeurs"
+  }
+  .json(rep)
+}
+</script>
+<script>
+// Génère la base fictive « Santé Ouest » dans une base sql.js
+function buildVille(SQL){
+  let s=20261212;
+  const r=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const pick=a=>a[Math.floor(r()*a.length)];
+  const pad=n=>String(n).padStart(2,'0');
+  const D0=Date.UTC(2022,0,1),DAY=864e5;
+  const iso=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
+  const db=new SQL.Database();
+  db.run(`
+CREATE TABLE communes(commune_id INTEGER PRIMARY KEY,nom TEXT,region TEXT,population INTEGER,densite_medicale REAL,defavorisation INTEGER,rurale INTEGER);
+CREATE TABLE professionnels(pro_id INTEGER PRIMARY KEY,profession TEXT,sexe TEXT,annee_naissance INTEGER,commune_id INTEGER REFERENCES communes,mode_exercice TEXT,adherent_cpts INTEGER,date_installation TEXT);
+CREATE TABLE patients(patient_id INTEGER PRIMARY KEY,sexe TEXT,date_naissance TEXT,commune_id INTEGER REFERENCES communes,css INTEGER,ald INTEGER,medecin_traitant_id INTEGER REFERENCES professionnels);
+CREATE TABLE nomenclature_actes(code_acte TEXT PRIMARY KEY,libelle TEXT,type TEXT,tarif REAL);
+CREATE TABLE actes(acte_id INTEGER PRIMARY KEY,patient_id INTEGER REFERENCES patients,pro_id INTEGER REFERENCES professionnels,date_acte TEXT,code_acte TEXT REFERENCES nomenclature_actes,montant REAL,montant_rembourse REAL);
+`);
+  const ins=(t,rows)=>{if(!rows.length)return;const q=db.prepare(`INSERT INTO ${t} VALUES(${rows[0].map(()=>'?').join(',')})`);rows.forEach(x=>q.run(x));q.free()};
+  db.run('BEGIN');
+  // Communes
+  const regions=['Littoral','Bocage','Vallée','Métropole'];
+  const noms=['Port-Garnier','Saint-Aubin-des-Prés','Kerlan','Belle-Rive','Mortier','Les Essarts-Neufs','Plouvenec','Val-Fleuri','Montbrac','La Ferté-Sainte-Anne','Roche-Blanche','Saint-Méen-le-Bas','Lanvoz','Pont-Ravel','Bourg-Liset','Haut-Chêne','Villedieu-sur-Aune','Courlay','Brémont','Saint-Ivy','Les Sablons','Trémel','Grand-Fief','Marolles-la-Forêt','Cendres','Noirlac','Bellegarde-Ouest','Saint-Pol-des-Marais','Quessac','Vernoux'];
+  const communes=noms.map((n,i)=>{const reg=regions[i%4],met=reg==='Métropole',def=ri(1,5),rur=met?0:(r()<.55?1:0);
+    return[i+1,n,reg,met?ri(40000,180000):rur?ri(800,6000):ri(6000,40000),+(met?4+r()*8:rur?2+r()*4:3+r()*6).toFixed(1),def,rur]});
+  ins('communes',communes);
+  const com=Object.fromEntries(communes.map(c=>[c[0],c]));
+  // Professionnels
+  const profs=[['médecin généraliste',72],['infirmier',70],['pharmacien',50],['sage-femme',20],['masseur-kinésithérapeute',30]];
+  const pros=[];let pid=1;
+  for(const[p,n]of profs)for(let k=0;k<n;k++){const c=ri(1,30),mode=pick(p==='pharmacien'?['seul','seul','cabinet de groupe']:['seul','seul','cabinet de groupe','MSP','MSP']);
+    pros.push([pid++,p,p==='sage-femme'?(r()<.95?'F':'H'):(r()<.55?'F':'H'),ri(1958,1996),c,mode,mode==='MSP'?(r()<.8?1:0):(r()<.3?1:0),iso(Date.UTC(ri(1985,2023),ri(0,11),ri(1,28)))])}
+  ins('professionnels',pros);
+  const byProf=p=>pros.filter(x=>x[1]===p);
+  const regOf=x=>com[x[4]][2];
+  // Patients
+  const pats=[];
+  for(let i=1;i<=3200;i++){const c=ri(1,30),def=com[c][5],age=Math.min(98,Math.floor(r()*r()*60+r()*45)),
+    bd=Date.UTC(2025-age,ri(0,11),ri(1,28));const reg=com[c][2];
+    const meds=byProf('médecin généraliste').filter(m=>regOf(m)===reg);
+    pats.push([i,r()<.012?null:(r()<.52?'F':'H'),iso(bd),c,r()<(.04+def*.035)?1:0,r()<(age>60?.35:age>40?.15:.04)?1:0,(age<16||r()<.07)?null:pick(meds)[0],age])}
+  ins('patients',pats.map(p=>p.slice(0,7)));
+  // Nomenclature
+  const nom=[['G','Consultation de médecine générale','consultation',30],['VG','Visite à domicile','consultation',40],['SF','Consultation de sage-femme','consultation',25],['BPV','Bilan de prévention','prévention',30],['VAC','Injection de vaccin','vaccination',10],['FCU','Frottis cervico-utérin','dépistage',25],['KDC','Remise du kit de dépistage colorectal','dépistage',5],['ECG','Électrocardiogramme','examen',15],['AMI','Soin infirmier','soin',8],['AMK','Séance de kinésithérapie','soin',18]];
+  ins('nomenclature_actes',nom);
+  const tarif=Object.fromEntries(nom.map(n=>[n[0],n[3]]));
+  // Actes
+  const actes=[];let aid=1;
+  const add=(p,pro,t,code)=>{const full=p[5]||p[4]||['BPV','KDC','FCU','VAC'].includes(code);actes.push([aid++,p[0],pro,iso(t),code,tarif[code],+(tarif[code]*(full?1:.7)).toFixed(2)])};
+  const near=(arr,c)=>{const reg=com[c][2];const l=arr.filter(x=>regOf(x)===reg);return pick(l.length?l:arr)};
+  const meds=byProf('médecin généraliste'),infs=byProf('infirmier'),phs=byProf('pharmacien'),sfs=byProf('sage-femme'),kin=byProf('masseur-kinésithérapeute');
+  const elig=a=>(a>=18&&a<=25)||(a>=45&&a<=50)||(a>=60&&a<=65)||(a>=70&&a<=75);
+  for(const p of pats){
+    const age0=p[7]-3,def=com[p[3]][5];
+    for(let y=2022;y<=2025;y++){const age=age0+(y-2022),Y=Date.UTC(y,0,1),rand=()=>Y+ri(0,364)*DAY;
+      const nc=Math.max(0,Math.round((age>70?6:age>50?4:2.5)*(r()+.5)));
+      for(let k=0;k<nc;k++){const m=p[6]&&r()<.8?p[6]:near(meds,p[3])[0];add(p,m,rand(),r()<.07&&age>70?'VG':'G');if(age>45&&r()<.04)add(p,m,rand(),'ECG')}
+      if(age>65&&r()<.6){const pr=r()<.7?near(phs,p[3])[0]:(p[6]||near(meds,p[3])[0]);add(p,pr,Date.UTC(y,ri(9,11),ri(1,28)),'VAC')}
+      if(age>70&&r()<.25){const inf=near(infs,p[3])[0];for(let k=0;k<ri(3,15);k++)add(p,inf,rand(),'AMI')}
+      if(r()<.06){const kk=near(kin,p[3])[0];for(let k=0;k<ri(4,12);k++)add(p,kk,rand(),'AMK')}
+      if(p[1]==='F'&&age>=25&&age<=65&&r()<.18)add(p,r()<.4?near(sfs,p[3])[0]:(p[6]||near(meds,p[3])[0]),rand(),'FCU');
+      if(age>=50&&age<=74&&r()<.15)add(p,r()<.5?near(phs,p[3])[0]:(p[6]||near(meds,p[3])[0]),rand(),'KDC');
+      if(p[1]==='F'&&age>=18&&age<=40&&r()<.05)add(p,near(sfs,p[3])[0],rand(),'SF');
+      // Bilans de prévention, à partir de 2024, un seul par patient
+      if(y>=2024&&elig(age)&&!p.bpv&&r()<(.24-def*.033)*(y===2025?1.5:1)){
+        const u=r();let pool=u<.58?phs:u<.92?meds:u<.96?infs:sfs;if(pool===sfs&&p[1]!=='F')pool=phs;
+        let cand=pool.filter(x=>regOf(x)===com[p[3]][2]);if(!cand.length)cand=pool;
+        const w=cand.map(x=>x[5]==='MSP'?3:x[6]?2:1),tot=w.reduce((a,b)=>a+b);let z=r()*tot,ch=cand[0];for(let j=0;j<cand.length;j++){z-=w[j];if(z<=0){ch=cand[j];break}}
+        if(pool===meds&&p[6]&&r()<.6)ch=pros[p[6]-1];
+        add(p,ch[0],y===2024?Date.UTC(2024,ri(0,11),ri(1,28)):Date.UTC(2025,Math.min(11,Math.floor(r()*r()*4+r()*9)),ri(1,28)),'BPV');p.bpv=1}
+    }}
+  ins('actes',actes);
+  db.run('CREATE INDEX ix_actes_patient ON actes(patient_id);CREATE INDEX ix_actes_pro ON actes(pro_id);CREATE INDEX ix_actes_code ON actes(code_acte)');
+  db.run('COMMIT');
+  return db;
+}
+
+
+// Outils communs aux bases hôpital, Togo et paludisme
+function rng(seed){let s=seed;const r=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  return{r,ri:(a,b)=>a+Math.floor(r()*(b-a+1)),pick:a=>a[Math.floor(r()*a.length)]}}
+const pad2=n=>String(n).padStart(2,'0');
+const isoD=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate())};
+function insert(db,t,rows){if(!rows.length)return;const q=db.prepare(`INSERT INTO ${t} VALUES(${rows[0].map(()=>'?').join(',')})`);rows.forEach(x=>q.run(x));q.free()}
+
+// Base « Hôpital » : séjours de type PMSI
+function buildHopital(SQL){
+  const{r,ri,pick}=rng(7711),DAY=864e5,db=new SQL.Database();
+  db.run(`CREATE TABLE etablissements(etab_id INTEGER PRIMARY KEY,nom TEXT,statut TEXT,region TEXT,lits INTEGER);
+CREATE TABLE patients(patient_id INTEGER PRIMARY KEY,sexe TEXT,annee_naissance INTEGER,region TEXT);
+CREATE TABLE diagnostics(code_cim TEXT PRIMARY KEY,libelle TEXT,chapitre TEXT);
+CREATE TABLE sejours(sejour_id INTEGER PRIMARY KEY,patient_id INTEGER REFERENCES patients,etab_id INTEGER REFERENCES etablissements,date_entree TEXT,date_sortie TEXT,code_cim TEXT REFERENCES diagnostics,mode_entree TEXT,mode_sortie TEXT,cout REAL);
+CREATE TABLE actes_hospitaliers(acte_id INTEGER PRIMARY KEY,sejour_id INTEGER REFERENCES sejours,libelle TEXT,date_acte TEXT);`);
+  db.run('BEGIN');
+  const regs=['Littoral','Bocage','Vallée','Métropole'];
+  const et=[[1,'CHU de Montbrac','public','Métropole',1450],[2,'CH de Port-Garnier','public','Littoral',520],[3,'CH de Kerlan','public','Littoral',310],[4,'CH de Pont-Ravel','public','Bocage',260],[5,'CH de Courlay','public','Vallée',340],[6,'Clinique du Val','privé','Vallée',180],[7,'Clinique Sainte-Anne','privé','Métropole',240],[8,'Polyclinique des Essarts','privé','Bocage',150],[9,'Hôpital local de Trémel','public','Bocage',60]];
+  insert(db,'etablissements',et);
+  const pats=[];for(let i=1;i<=2600;i++){const age=Math.min(99,Math.floor(r()*r()*55+r()*50));pats.push([i,r()<.52?'F':'H',2024-age,pick(regs)])}
+  insert(db,'patients',pats);
+  const dg=[['I21','Infarctus du myocarde','Appareil circulatoire',5200],['I50','Insuffisance cardiaque','Appareil circulatoire',4300],['I63','Infarctus cérébral','Appareil circulatoire',6900],['J18','Pneumopathie','Appareil respiratoire',3900],['J44','Bronchopneumopathie chronique obstructive','Appareil respiratoire',4100],['K35','Appendicite aiguë','Appareil digestif',3300],['K80','Lithiase biliaire','Appareil digestif',3600],['N39','Infection urinaire','Appareil génito-urinaire',2600],['C18','Tumeur maligne du côlon','Tumeurs',9800],['C50','Tumeur maligne du sein','Tumeurs',7400],['S72','Fracture du fémur','Traumatismes',8100],['F32','Épisode dépressif','Troubles mentaux',5600],['O80','Accouchement normal','Grossesse et accouchement',2700],['E11','Diabète de type 2','Maladies endocriniennes',3100]];
+  insert(db,'diagnostics',dg.map(d=>d.slice(0,3)));
+  const base=Object.fromEntries(dg.map(d=>[d[0],d[3]]));
+  const sej=[],act=[];let sid=1,aid=1;
+  const actesDe={I21:['Coronarographie','Angioplastie coronaire'],I63:['Scanner cérébral','Thrombolyse'],K35:['Appendicectomie'],K80:['Cholécystectomie'],C18:['Colectomie','Coloscopie'],C50:['Tumorectomie','Biopsie mammaire'],S72:['Ostéosynthèse du fémur','Radiographie du bassin'],O80:['Accouchement par voie basse'],J18:['Radiographie du thorax'],I50:['Échographie cardiaque']};
+  for(const p of pats){const age=2024-p[2];const n=r()<(age>75?.55:age>55?.3:.14)?ri(1,4):0;let t=Date.UTC(2023,0,1)+ri(0,600)*DAY;
+    for(let k=0;k<n&&t<Date.UTC(2025,11,10);k++){
+      let code=age>60?pick(['I21','I50','I63','J18','J44','N39','C18','S72','E11','K80','I50']):pick(['K35','K80','N39','F32','J18','C50','E11']);
+      if(p[1]==='F'&&age>=20&&age<=42&&r()<.45)code='O80';
+      const urg=['I21','I63','S72','K35','J18'].includes(code)||(code!=='O80'&&r()<.3);
+      const len=code==='O80'?ri(2,5):Math.max(0,Math.round((code==='S72'||code==='I63'?11:5)*(r()+.4)*(age>75?1.3:1)));
+      const eid=r()<.12?ri(1,9):p[3]==='Métropole'?pick([1,1,7]):p[3]==='Littoral'?pick([2,3,2]):p[3]==='Bocage'?pick([4,8,9]):pick([5,6]);
+      const fin=t+len*DAY,dc=(code==='I63'||code==='I21'||code==='I50')&&age>75&&r()<.12;
+      sej.push([sid,p[0],eid,isoD(t),isoD(fin),code,urg?'urgences':'programmé',dc?'décès':r()<.08?'transfert':'domicile',Math.round(base[code]*(0.75+r()*.5)+len*180)]);
+      for(const a of actesDe[code]||[])if(r()<.85)act.push([aid++,sid,a,isoD(t+ri(0,Math.max(0,len))*DAY)]);
+      sid++;if(dc)break;
+      t=fin+(r()<.28?ri(1,30):ri(31,300))*DAY}}
+  insert(db,'sejours',sej);insert(db,'actes_hospitaliers',act);
+  db.run('CREATE INDEX ix_sej_patient ON sejours(patient_id);CREATE INDEX ix_act_sejour ON actes_hospitaliers(sejour_id)');
+  db.run('COMMIT');return db}
+
+// Base « Ménages et santé au Togo » : enquête fictive
+function buildTogo(SQL){
+  const{r,ri,pick}=rng(2281),db=new SQL.Database();
+  db.run(`CREATE TABLE regions(region_id INTEGER PRIMARY KEY,nom TEXT);
+CREATE TABLE menages(menage_id INTEGER PRIMARY KEY,region_id INTEGER REFERENCES regions,milieu TEXT,taille INTEGER,chef_sexe TEXT,chef_age INTEGER,quintile INTEGER,depense_annuelle INTEGER);
+CREATE TABLE individus(individu_id INTEGER PRIMARY KEY,menage_id INTEGER REFERENCES menages,sexe TEXT,age INTEGER,lien TEXT,assure INTEGER);
+CREATE TABLE episodes(episode_id INTEGER PRIMARY KEY,individu_id INTEGER REFERENCES individus,mois INTEGER,maladie TEXT,a_consulte INTEGER,lieu TEXT,raison_non_recours TEXT,depense INTEGER);`);
+  db.run('BEGIN');
+  const regs=['Grand Lomé','Maritime','Plateaux','Centrale','Kara','Savanes'];
+  insert(db,'regions',regs.map((n,i)=>[i+1,n]));
+  const men=[],ind=[],epi=[];let iid=1,eid=1;
+  for(let m=1;m<=1500;m++){const rg=ri(1,6),urb=rg===1?1:r()<.28;const pq=rg===1?[2,3,4,5,5]:rg>=5?[1,1,1,2,3]:[1,2,3,4,5];const q=pick(pq);
+    const taille=ri(1,9),chefF=r()<.27,dep=Math.round((taille**.7)*(350000+q*q*190000)*(urb?1.3:1)*(.7+r()*.6)/1000)*1000;
+    men.push([m,rg,urb?'urbain':'rural',taille,chefF?'F':'H',ri(22,78),q,dep]);
+    for(let k=0;k<taille;k++){const lien=k===0?'chef':k===1&&taille>2?'conjoint':'enfant',age=k===0?men[m-1][5]:lien==='conjoint'?ri(20,65):ri(0,30);
+      const sx=k===0?(chefF?'F':'H'):lien==='conjoint'?(chefF?'H':'F'):(r()<.5?'F':'H');
+      const ass=r()<(q*.035+(urb?.06:0)+(age<5?.05:0));ind.push([iid,m,sx,age,lien,ass?1:0]);
+      const ne=r()<(age<5?.55:age>50?.4:.25)?ri(1,2):0;
+      for(let e=0;e<ne;e++){const mal=age<5?pick(['paludisme','paludisme','diarrhée','infection respiratoire']):pick(['paludisme','paludisme','infection respiratoire','blessure','hypertension','diarrhée','autre']);
+        const cons=r()<(.42+q*.08+(ass?.15:0));let lieu=null,rais=null,depe=0;
+        if(cons){lieu=urb?pick(['hôpital public','centre de santé','centre de santé','clinique privée','pharmacie']):pick(['centre de santé','centre de santé','unité de soins périphérique','pharmacie','tradipraticien','hôpital public']);
+          depe=Math.round(({'hôpital public':22000,'clinique privée':45000,'centre de santé':9000,'unité de soins périphérique':6000,'pharmacie':5000,'tradipraticien':4000})[lieu]*2.5*(.4+r()*1.4)*(ass?.35:1)*(r()<.09?7:1)/100)*100}
+        else{rais=pick(q<=2?['manque d\'argent','manque d\'argent','manque d\'argent','trop loin','maladie jugée bénigne','automédication']:['maladie jugée bénigne','automédication','manque d\'argent','manque de temps']);
+          depe=rais==='automédication'?ri(5,30)*100:0}
+        epi.push([eid++,iid,ri(1,12),mal,cons?1:0,lieu,rais,depe])}
+      iid++}}
+  insert(db,'menages',men);insert(db,'individus',ind);insert(db,'episodes',epi);
+  db.run('CREATE INDEX ix_ind_menage ON individus(menage_id);CREATE INDEX ix_epi_ind ON episodes(individu_id)');
+  db.run('COMMIT');return db}
+
+// Base « Surveillance du paludisme » : données hebdomadaires fictives
+function buildPalu(SQL){
+  const{r,ri}=rng(5150),db=new SQL.Database();
+  db.run(`CREATE TABLE districts(district_id INTEGER PRIMARY KEY,nom TEXT,zone TEXT,population INTEGER);
+CREATE TABLE notifications(district_id INTEGER REFERENCES districts,annee INTEGER,semaine INTEGER,tests_realises INTEGER,cas_confirmes INTEGER,deces INTEGER,PRIMARY KEY(district_id,annee,semaine));
+CREATE TABLE campagnes(campagne_id INTEGER PRIMARY KEY,district_id INTEGER REFERENCES districts,date_debut TEXT,moustiquaires INTEGER);
+CREATE TABLE stocks_tdr(district_id INTEGER REFERENCES districts,annee INTEGER,mois INTEGER,tdr_recus INTEGER,ruptures_jours INTEGER);`);
+  db.run('BEGIN');
+  const ds=[['Abori','côtière'],['Bédé','côtière'],['Kpéssi','côtière'],['Lalo','forestière'],['Mango-Est','savane'],['Natou','savane'],['Ossou','forestière'],['Pagala','forestière'],['Sirka','savane'],['Tchala','savane'],['Wogba','côtière'],['Yéli','forestière']];
+  const dist=ds.map((d,i)=>[i+1,d[0],d[1],ri(60,420)*1000]);insert(db,'districts',dist);
+  const camp=[];let cid=1;
+  for(const d of dist)if(r()<.7){const y=r()<.5?2024:2025;camp.push([cid++,d[0],`${y}-${pad2(ri(3,7))}-${pad2(ri(1,28))}`,Math.round(d[3]*(.35+r()*.2))])}
+  insert(db,'campagnes',camp);
+  const notif=[],st=[];
+  for(const d of dist){const base=d[2]==='savane'?11:d[2]==='forestière'?7:5;const c=camp.find(x=>x[1]===d[0]);
+    for(let y=2023;y<=2025;y++)for(let w=1;w<=52;w++){
+      const season=d[2]==='savane'?Math.exp(-(((w-34)/7)**2))*2.6+.25:Math.exp(-(((w-26)/9)**2))*1.6+.5;
+      let eff=1;if(c){const cw=(+c[2].slice(0,4)-2023)*52+Math.ceil(((+c[2].slice(5,7))-1)*4.3);const now=(y-2023)*52+w;if(now>cw)eff=.7}
+      const inc=d[3]/1000*base/52*season*eff*(.8+r()*.4);
+      const cas=Math.round(inc),tests=Math.round(cas/(.25+.35*Math.min(1,season/2.6))*(.9+r()*.2));
+      notif.push([d[0],y,w,Math.max(tests,cas),cas,r()<cas*.0015?ri(1,2):0])}
+    for(let y=2023;y<=2025;y++)for(let m=1;m<=12;m++)st.push([d[0],y,m,ri(8,30)*100,r()<.15?ri(1,14):0])}
+  insert(db,'notifications',notif);insert(db,'stocks_tdr',st);
+  db.run('COMMIT');return db}
+
+// Base « Mutuelle santé » : finance d'une complémentaire fictive
+function buildMutuelle(SQL){
+  const{r,ri,pick}=rng(9090),db=new SQL.Database();
+  db.run(`CREATE TABLE agences(agence_id INTEGER PRIMARY KEY,ville TEXT,region TEXT);
+CREATE TABLE formules(formule_id INTEGER PRIMARY KEY,nom TEXT,cotisation_mensuelle REAL,plafond_annuel REAL,taux_remboursement REAL);
+CREATE TABLE adherents(adherent_id INTEGER PRIMARY KEY,sexe TEXT,annee_naissance INTEGER,agence_id INTEGER REFERENCES agences,formule_id INTEGER REFERENCES formules,date_adhesion TEXT,date_resiliation TEXT);
+CREATE TABLE cotisations(cotisation_id INTEGER PRIMARY KEY,adherent_id INTEGER REFERENCES adherents,mois TEXT,montant REAL,statut TEXT,date_paiement TEXT);
+CREATE TABLE remboursements(remboursement_id INTEGER PRIMARY KEY,adherent_id INTEGER REFERENCES adherents,date_soin TEXT,type_soin TEXT,frais_reels REAL,montant_rembourse REAL);`);
+  db.run('BEGIN');
+  insert(db,'agences',[[1,'Port-Garnier','Littoral'],[2,'Kerlan','Littoral'],[3,'Montbrac','Métropole'],[4,'Pont-Ravel','Bocage'],[5,'Courlay','Vallée'],[6,'Belle-Rive','Métropole']]);
+  const F=[[1,'Essentiel',25,1500,.6],[2,'Confort',48,4000,.8],[3,'Premium',85,10000,.95]];insert(db,'formules',F);
+  const ad=[],co=[],re=[];let cid=1,rid=1;
+  for(let a=1;a<=1400;a++){const age=ri(19,84),f=age>60?pick([1,2,2,3,3]):age<30?pick([1,1,1,2,3]):pick([1,2,2,3]);
+    const y0=pick([2021,2022,2023,2023,2024,2024,2025]),m0=ri(1,12),start=y0*12+m0-1;
+    const quitP=f===1?.012:f===2?.008:.006;let end=null;
+    for(let t=Math.max(start,2023*12);t<2026*12;t++){if(t>start+2&&r()<quitP){end=t;break}}
+    const iso=t=>`${Math.floor(t/12)}-${pad2(t%12+1)}`;
+    ad.push([a,r()<.53?'F':'H',2025-age,ri(1,6),f,`${iso(start)}-${pad2(ri(1,28))}`,end?`${iso(end)}-${pad2(ri(1,28))}`:null]);
+    const fragile=r()<.12;
+    for(let t=Math.max(start,2023*12);t<(end??2026*12);t++){const u=r(),st=u<(fragile?.18:.025)?'impayée':u<(fragile?.38:.09)?'en retard':'payée';
+      co.push([cid++,a,iso(t),F[f-1][2],st,st==='impayée'?null:`${iso(st==='en retard'?t+1:t)}-${pad2(st==='en retard'?ri(10,28):ri(1,9))}`])}
+    const nb=r()<.12?0:Math.round((age>60?9:age>40?6:3.5)*(r()+.5));
+    for(let y=2023;y<=2025;y++){if(Math.floor(start/12)>y||(end&&Math.floor(end/12)<y))continue;
+      for(let k=0;k<nb;k++){const ty=pick(['consultation','consultation','pharmacie','pharmacie','pharmacie','dentaire','optique',age>55&&r()<.3?'hospitalisation':'consultation']);
+        const fr=Math.round(({consultation:45,pharmacie:38,dentaire:260,optique:330,hospitalisation:2400})[ty]*.45*(.5+r()*1.3)*(r()<.03?5:1));
+        re.push([rid++,a,`${y}-${pad2(ri(1,12))}-${pad2(ri(1,28))}`,ty,fr,Math.round(fr*F[f-1][4]*(ty==='optique'&&f===1?.5:1)*100)/100])}}}
+  insert(db,'adherents',ad);insert(db,'cotisations',co);insert(db,'remboursements',re);
+  db.run('CREATE INDEX ix_cot_adh ON cotisations(adherent_id);CREATE INDEX ix_rem_adh ON remboursements(adherent_id)');
+  db.run('COMMIT');return db}
+
+
+// Base « Banque et crédit » : prêts aux particuliers, données fictives
+function buildBanque(SQL){
+  const{r,ri,pick}=rng(4242),db=new SQL.Database();
+  db.run(`CREATE TABLE clients(client_id INTEGER PRIMARY KEY,sexe TEXT,age INTEGER,region TEXT,categorie_pro TEXT,revenu_mensuel REAL,anciennete_banque INTEGER);
+CREATE TABLE prets(pret_id INTEGER PRIMARY KEY,client_id INTEGER REFERENCES clients,date_octroi TEXT,objet TEXT,montant REAL,duree_mois INTEGER,taux_annuel REAL,mensualite REAL,statut TEXT);
+CREATE TABLE echeances(echeance_id INTEGER PRIMARY KEY,pret_id INTEGER REFERENCES prets,date_echeance TEXT,montant_du REAL,montant_paye REAL,jours_retard INTEGER);`);
+  db.run('BEGIN');
+  const cats=[['cadre',4200],['employé',2100],['ouvrier',1850],['indépendant',2900],['retraité',1900],['étudiant',800]];
+  const cl=[];for(let i=1;i<=1500;i++){const age=ri(19,82),c=age>66?cats[4]:age<25&&r()<.5?cats[5]:pick(cats.slice(0,4));
+    cl.push([i,r()<.5?'F':'H',age,pick(['Littoral','Bocage','Vallée','Métropole']),c[0],Math.round(c[1]*(.6+r()*.9)/10)*10,ri(0,Math.min(30,age-18))])}
+  insert(db,'clients',cl);
+  const pr=[],ech=[];let pid=1,eid=1;const END=2025*12+11;
+  for(const c of cl){const n=r()<.25?0:r()<.8?1:2;
+    for(let k=0;k<n;k++){const obj=c[4]==='étudiant'?'études':pick(['immobilier','auto','auto','consommation','consommation','travaux']);
+      const P={immobilier:[80000,320000,180,300,3.1],auto:[6000,35000,24,72,5.2],consommation:[1500,20000,12,60,6.9],travaux:[3000,40000,24,120,4.8],'études':[5000,30000,48,96,1.9]}[obj];
+      const montant=Math.round(ri(P[0],P[1])/100)*100,duree=Math.round(ri(P[2],P[3])/12)*12,y=ri(2021,2025),m=ri(1,12),t0=y*12+m-1;
+      const taux=Math.round((P[4]+(y-2021)*.35+(r()-.3)*1.2)*100)/100,i=taux/1200;
+      const mens=Math.round(montant*i/(1-Math.pow(1+i,-duree))*100)/100;
+      const ratio=mens/c[5],p=Math.min(.6,.015+Math.max(0,ratio-.3)*.9+(c[4]==='étudiant'||c[4]==='ouvrier'?.04:0)+(c[6]<2?.03:0));
+      const def=r()<p,kdef=def?ri(3,Math.max(3,Math.min(duree,END-t0))):null;
+      const last=Math.min(t0+duree,END);let st='en cours';
+      for(let t=t0+1;t<=last;t++){const mo=t-t0;let paye=mens,ret=r()<.06?ri(1,20):0;
+        if(def&&mo>=kdef){paye=0;ret=(t-(t0+kdef))*30+ri(5,25)}
+        ech.push([eid++,pid,`${Math.floor(t/12)}-${pad2(t%12+1)}-05`,mens,paye,ret])}
+      if(def&&t0+kdef<=END)st='défaut';else if(t0+duree<=END)st='remboursé';
+      pr.push([pid++,c[0],`${y}-${pad2(m)}-${pad2(ri(1,28))}`,obj,montant,duree,taux,mens,st])}}
+  insert(db,'prets',pr);insert(db,'echeances',ech);
+  db.run('CREATE INDEX ix_pret_client ON prets(client_id);CREATE INDEX ix_ech_pret ON echeances(pret_id)');
+  db.run('COMMIT');return db}
+
+const META=[{"id":"ville","nom":"Prévention en ville","build":"buildVille","accroche":"Soins de ville façon SNDS : professionnels libéraux, patients, actes et bilans de prévention, de 2022 à 2025.","desc":{"communes":["Les communes du territoire",{"commune_id":"Identifiant de la commune","nom":"Nom de la commune","region":"Région","population":"Nombre d'habitants","densite_medicale":"Médecins généralistes pour 10 000 habitants","defavorisation":"Quintile de défavorisation, de 1 (favorisée) à 5 (très défavorisée)","rurale":"1 si la commune est rurale, 0 sinon"}],"professionnels":["Les professionnels de santé libéraux",{"pro_id":"Identifiant du professionnel","profession":"Profession","sexe":"F ou H","annee_naissance":"Année de naissance","commune_id":"Commune d'exercice (réf. communes)","mode_exercice":"seul, cabinet de groupe ou MSP","adherent_cpts":"1 si adhérent à une CPTS","date_installation":"Date d'installation"}],"patients":["Les patients (quelques sexes et médecins traitants manquants)",{"patient_id":"Identifiant pseudonymisé","sexe":"F, H ou vide","date_naissance":"Date de naissance","commune_id":"Commune de résidence (réf. communes)","css":"1 si bénéficiaire de la complémentaire santé solidaire","ald":"1 si en affection de longue durée","medecin_traitant_id":"Médecin traitant déclaré (réf. professionnels), vide si aucun"}],"nomenclature_actes":["Le catalogue des actes (codes inventés)",{"code_acte":"Code de l'acte","libelle":"Libellé","type":"consultation, prévention, vaccination, dépistage, examen ou soin","tarif":"Tarif en euros"}],"actes":["Les actes facturés : un acte = une ligne",{"acte_id":"Identifiant de l'acte","patient_id":"Patient (réf. patients)","pro_id":"Professionnel qui a réalisé l'acte (réf. professionnels)","date_acte":"Date de l'acte","code_acte":"Code (réf. nomenclature_actes), BPV = bilan de prévention","montant":"Montant facturé en euros","montant_rembourse":"Montant remboursé par l'Assurance maladie"}]}},{"id":"hopital","nom":"Hôpital","build":"buildHopital","accroche":"Séjours hospitaliers façon PMSI : établissements, diagnostics, durées, coûts et actes, de 2023 à 2025.","desc":{"etablissements":["Les établissements de santé",{"etab_id":"Identifiant","nom":"Nom","statut":"public ou privé","region":"Région","lits":"Nombre de lits"}],"patients":["Les patients hospitalisés",{"patient_id":"Identifiant pseudonymisé","sexe":"F ou H","annee_naissance":"Année de naissance","region":"Région de résidence"}],"diagnostics":["Les diagnostics principaux (CIM-10)",{"code_cim":"Code CIM-10","libelle":"Libellé","chapitre":"Grand chapitre"}],"sejours":["Les séjours : un séjour = une ligne",{"sejour_id":"Identifiant du séjour","patient_id":"Patient (réf. patients)","etab_id":"Établissement (réf. etablissements)","date_entree":"Date d'entrée","date_sortie":"Date de sortie","code_cim":"Diagnostic principal (réf. diagnostics)","mode_entree":"urgences ou programmé","mode_sortie":"domicile, transfert ou décès","cout":"Coût du séjour en euros"}],"actes_hospitaliers":["Les actes réalisés pendant les séjours",{"acte_id":"Identifiant","sejour_id":"Séjour (réf. sejours)","libelle":"Libellé de l'acte","date_acte":"Date de l'acte"}]}},{"id":"togo","nom":"Ménages et santé au Togo","build":"buildTogo","accroche":"Enquête ménages fictive : épisodes de maladie, recours aux soins, dépenses de santé et assurance.","desc":{"regions":["Les régions",{"region_id":"Identifiant","nom":"Nom de la région"}],"menages":["Les ménages enquêtés",{"menage_id":"Identifiant du ménage","region_id":"Région (réf. regions)","milieu":"urbain ou rural","taille":"Nombre de membres","chef_sexe":"Sexe du chef de ménage","chef_age":"Âge du chef de ménage","quintile":"Quintile de niveau de vie, de 1 (plus pauvres) à 5","depense_annuelle":"Dépense totale annuelle du ménage en FCFA"}],"individus":["Les membres des ménages",{"individu_id":"Identifiant","menage_id":"Ménage (réf. menages)","sexe":"F ou H","age":"Âge en années","lien":"chef, conjoint ou enfant","assure":"1 si couvert par une assurance santé"}],"episodes":["Les épisodes de maladie des 12 derniers mois",{"episode_id":"Identifiant","individu_id":"Individu malade (réf. individus)","mois":"Mois de l'épisode","maladie":"Type de maladie","a_consulte":"1 si un recours aux soins a eu lieu","lieu":"Lieu de soins, vide si pas de recours","raison_non_recours":"Raison du non-recours, vide si recours","depense":"Dépense directe de santé en FCFA"}]}},{"id":"palu","nom":"Surveillance du paludisme","build":"buildPalu","accroche":"Notifications hebdomadaires fictives de 12 districts, de 2023 à 2025, avec campagnes de moustiquaires et stocks de tests.","desc":{"districts":["Les districts sanitaires",{"district_id":"Identifiant","nom":"Nom du district","zone":"côtière, forestière ou savane","population":"Population couverte"}],"notifications":["Les notifications : un district, une semaine = une ligne",{"district_id":"District (réf. districts)","annee":"Année","semaine":"Semaine de 1 à 52","tests_realises":"Tests de diagnostic réalisés","cas_confirmes":"Cas confirmés","deces":"Décès notifiés"}],"campagnes":["Les campagnes de distribution de moustiquaires",{"campagne_id":"Identifiant","district_id":"District (réf. districts)","date_debut":"Début de la campagne","moustiquaires":"Moustiquaires distribuées"}],"stocks_tdr":["Les stocks mensuels de tests rapides (TDR)",{"district_id":"District (réf. districts)","annee":"Année","mois":"Mois","tdr_recus":"Tests reçus","ruptures_jours":"Jours de rupture de stock"}]}},{"id":"mutuelle","nom":"Mutuelle santé (finance)","build":"buildMutuelle","accroche":"La finance d'une complémentaire santé fictive : formules, adhérents, cotisations, impayés et remboursements, de 2023 à 2025.","desc":{"agences":["Les agences de la mutuelle",{"agence_id":"Identifiant","ville":"Ville de l'agence","region":"Région"}],"formules":["Les formules de contrat",{"formule_id":"Identifiant","nom":"Essentiel, Confort ou Premium","cotisation_mensuelle":"Cotisation mensuelle en euros","plafond_annuel":"Plafond annuel de remboursement en euros","taux_remboursement":"Part des frais remboursée, entre 0 et 1"}],"adherents":["Les adhérents",{"adherent_id":"Identifiant","sexe":"F ou H","annee_naissance":"Année de naissance","agence_id":"Agence (réf. agences)","formule_id":"Formule souscrite (réf. formules)","date_adhesion":"Date d'adhésion","date_resiliation":"Date de résiliation, vide si toujours adhérent"}],"cotisations":["Les cotisations mensuelles appelées",{"cotisation_id":"Identifiant","adherent_id":"Adhérent (réf. adherents)","mois":"Mois appelé, au format AAAA-MM","montant":"Montant appelé en euros","statut":"payée, en retard ou impayée","date_paiement":"Date du paiement, vide si impayée"}],"remboursements":["Les remboursements de soins",{"remboursement_id":"Identifiant","adherent_id":"Adhérent (réf. adherents)","date_soin":"Date du soin","type_soin":"consultation, pharmacie, dentaire, optique ou hospitalisation","frais_reels":"Frais engagés en euros","montant_rembourse":"Montant remboursé par la mutuelle"}]}},{"id":"banque","nom":"Banque et crédit","build":"buildBanque","accroche":"Les crédits aux particuliers d'une banque fictive : clients, prêts, mensualités, échéances, retards et défauts, de 2021 à 2025.","desc":{"clients":["Les clients particuliers",{"client_id":"Identifiant","sexe":"F ou H","age":"Âge","region":"Région","categorie_pro":"Catégorie professionnelle","revenu_mensuel":"Revenu mensuel net en euros","anciennete_banque":"Années de relation avec la banque"}],"prets":["Les crédits accordés",{"pret_id":"Identifiant","client_id":"Client (réf. clients)","date_octroi":"Date d'octroi","objet":"immobilier, auto, consommation, travaux ou études","montant":"Capital emprunté en euros","duree_mois":"Durée en mois","taux_annuel":"Taux nominal annuel en %","mensualite":"Mensualité en euros","statut":"en cours, remboursé ou défaut"}],"echeances":["Les échéances mensuelles",{"echeance_id":"Identifiant","pret_id":"Prêt (réf. prets)","date_echeance":"Date de l'échéance","montant_du":"Montant dû","montant_paye":"Montant payé","jours_retard":"Jours de retard de paiement"}]}}];
+
+// Défis R : chaque solution range sa réponse dans resultat (dplyr est chargé)
+const RD={
+ville:[
+{n:1,t:'Les premières lignes',e:'Range dans resultat les 5 premières lignes de la table patients.',h:'head(table, 5).',s:"resultat <- head(patients, 5)",o:1,x:'head() est le premier réflexe pour découvrir une table.'},
+{n:1,t:'Les professions sans doublon',e:'Range dans resultat la liste des professions, sans doublon, par ordre alphabétique.',h:'sort(unique(...)).',s:"resultat <- sort(unique(professionnels$profession))",o:1,x:'$ extrait une colonne, unique() retire les doublons, sort() trie.'},
+{n:1,t:'Les communes les plus défavorisées',e:'Range dans resultat le nom et la densité médicale des communes du quintile 5, de la plus faible densité à la plus forte.',h:'filter(), select(), arrange().',s:"resultat <- communes |>\n  filter(defavorisation == 5) |>\n  select(nom, densite_medicale) |>\n  arrange(densite_medicale)",o:1,x:'Le pipe |> passe le résultat d\'une étape à la suivante.'},
+{n:1,t:'Les types de colonnes',e:'Range dans resultat la classe de chaque colonne de la table professionnels.',h:'sapply(table, class).',s:"resultat <- sapply(professionnels, class)",o:1,x:'sapply applique une fonction à chaque colonne. character désigne du texte, integer des entiers, numeric des décimaux.'},
+{n:1,t:'Les médecins en MSP',e:'Range dans resultat le pro_id et la commune_id des médecins généralistes qui exercent en MSP.',h:'filter() accepte plusieurs conditions séparées par des virgules.',s:"resultat <- professionnels |>\n  filter(mode_exercice == 'MSP', profession == 'médecin généraliste') |>\n  select(pro_id, commune_id)",x:'Dans filter(), une virgule vaut un ET.'},
+{n:2,t:'Les valeurs manquantes',e:'Range dans resultat le nombre de valeurs manquantes de chaque colonne de patients.',h:'colSums(is.na(table)).',s:"resultat <- colSums(is.na(patients))",o:1,x:'is.na() renvoie TRUE pour chaque vide, colSums() les compte par colonne.'},
+{n:2,t:'Les effectifs par profession',e:'Range dans resultat le nombre de professionnels de chaque profession, du plus grand au plus petit.',h:'count(profession, sort = TRUE).',s:"resultat <- professionnels |> count(profession, sort = TRUE)",o:1,x:'count() équivaut à group_by() puis summarise(n = n()).'},
+{n:2,t:'Les bilans par année',e:'Range dans resultat le nombre de bilans (code_acte BPV) par année, par année croissante.',h:'substr(date_acte, 1, 4) extrait l\'année.',s:"resultat <- actes |>\n  filter(code_acte == 'BPV') |>\n  count(annee = substr(date_acte, 1, 4))",o:1,x:'count() peut créer la variable de regroupement à la volée.'},
+{n:2,t:'Le résumé de la densité médicale',e:'Range dans resultat le résumé statistique (summary) de la densité médicale, arrondi à deux décimales.',h:'round(summary(...), 2).',s:"resultat <- round(summary(communes$densite_medicale), 2)",o:1,x:'summary() donne minimum, quartiles, médiane, moyenne et maximum.'},
+{n:2,t:'Les patients qui coûtent le plus',e:'Range dans resultat les 5 patients au total remboursé le plus élevé (patient_id, total arrondi au centime).',h:'group_by(), summarise(), arrange(desc()), head(5).',s:"resultat <- actes |>\n  group_by(patient_id) |>\n  summarise(total = round(sum(montant_rembourse), 2)) |>\n  arrange(desc(total)) |>\n  head(5)",x:'desc() inverse l\'ordre du tri.'},
+{n:3,t:'Qui fait les bilans ?',e:'Range dans resultat le nombre de bilans par profession, du plus grand au plus petit.',h:'inner_join(professionnels, by = \'pro_id\').',s:"resultat <- actes |>\n  filter(code_acte == 'BPV') |>\n  inner_join(professionnels, by = 'pro_id') |>\n  count(profession, sort = TRUE)",o:1,x:'inner_join() est l\'équivalent du JOIN de SQL, ou du merge de Stata.'},
+{n:3,t:'Le gradient social du recours',e:'Range dans resultat, pour chaque quintile de défavorisation, le pourcentage de patients ayant eu au moins un bilan, arrondi à une décimale.',h:'Crée une colonne logique avec %in%, joins communes, puis moyenne par quintile.',s:"avec_bilan <- actes$patient_id[actes$code_acte == 'BPV']\nresultat <- patients |>\n  mutate(bilan = patient_id %in% avec_bilan) |>\n  inner_join(communes, by = 'commune_id') |>\n  group_by(defavorisation) |>\n  summarise(pct = round(mean(bilan) * 100, 1))",o:1,x:'La moyenne d\'une variable logique donne une proportion. Le recours baisse quand la défavorisation monte.'},
+{n:3,t:'Le bilan et la CSS',e:'Range dans resultat le pourcentage de patients ayant eu un bilan selon css (0 ou 1), arrondi à une décimale.',h:'mutate() avec %in%, puis group_by(css).',s:"avec_bilan <- actes$patient_id[actes$code_acte == 'BPV']\nresultat <- patients |>\n  mutate(bilan = patient_id %in% avec_bilan) |>\n  group_by(css) |>\n  summarise(pct = round(mean(bilan) * 100, 1))",o:1,x:'%in% teste l\'appartenance à un ensemble.'},
+{n:4,t:'Le tableau croisé de la prévention',e:'Range dans resultat un tableau croisé du nombre d\'actes par année (en lignes) et par type (en colonnes), pour les types prévention, vaccination et dépistage.',h:'Joins nomenclature_actes, filtre, puis table(année, type).',s:"a <- actes |>\n  inner_join(nomenclature_actes, by = 'code_acte') |>\n  filter(type %in% c('prévention', 'vaccination', 'dépistage'))\nresultat <- table(substr(a$date_acte, 1, 4), a$type)",o:1,x:'table() à deux variables donne un tableau de contingence, comme tabulate a b dans Stata.'},
+{n:4,t:'Les classes d\'âge',e:'Range dans resultat le nombre de patients par classe d\'âge au 1er janvier 2025 : moins de 18 ans, 18-44, 45-64, 65 et plus.',h:'as.Date() pour l\'âge, puis cut(..., right = FALSE), puis table().',s:"age <- floor(as.numeric(as.Date('2025-01-01') - as.Date(patients$date_naissance)) / 365.25)\nclasse <- cut(age, breaks = c(0, 18, 45, 65, 130), right = FALSE,\n              labels = c('moins de 18', '18-44', '45-64', '65 et plus'))\nresultat <- table(classe)",o:1,x:'cut() transforme une variable continue en classes ordonnées.'},
+{n:4,t:'L\'écart à la moyenne régionale',e:'Range dans resultat le nom de chaque commune et l\'écart entre sa densité médicale et la moyenne de sa région (colonne ecart, arrondie à deux décimales), du plus grand écart au plus petit, puis par nom.',h:'group_by(region) puis mutate() : la moyenne est calculée par groupe, sans réduire les lignes.',s:"resultat <- communes |>\n  group_by(region) |>\n  mutate(ecart = round(densite_medicale - mean(densite_medicale), 2)) |>\n  ungroup() |>\n  select(nom, ecart) |>\n  arrange(desc(ecart), nom)",o:1,x:'group_by() suivi de mutate() garde toutes les lignes, contrairement à summarise(). C\'est egen mean, by() dans Stata.'}],
+hopital:[
+{n:1,t:'Les établissements privés',e:'Range dans resultat le nom et le nombre de lits des établissements privés, du plus grand au plus petit.',h:'filter(), select(), arrange(desc()).',s:"resultat <- etablissements |>\n  filter(statut == 'privé') |>\n  select(nom, lits) |>\n  arrange(desc(lits))",o:1,x:'Filtrer, choisir, trier.'},
+{n:1,t:'Les longs séjours',e:'Range dans resultat le nombre de séjours de plus de 15 jours.',h:'as.Date() sur les deux dates, puis soustraction.',s:"duree <- as.numeric(as.Date(sejours$date_sortie) - as.Date(sejours$date_entree))\nresultat <- sum(duree > 15)",o:1,x:'Soustraire deux dates donne une durée en jours. sum() d\'un vecteur logique compte les TRUE.'},
+{n:1,t:'Les décès hospitaliers',e:'Range dans resultat le nombre de séjours terminés par un décès.',h:'sum(colonne == \'valeur\').',s:"resultat <- sum(sejours$mode_sortie == 'décès')",o:1,x:'Compter les TRUE.'},
+{n:1,t:'Le CHU en 2025',e:'Range dans resultat le nombre de séjours de l\'établissement 1 commencés en 2025.',h:'Deux conditions avec &.',s:"resultat <- sum(sejours$etab_id == 1 & substr(sejours$date_entree, 1, 4) == '2025')",o:1,x:'& combine deux conditions élément par élément.'},
+{n:1,t:'Combien de diagnostics différents ?',e:'Range dans resultat le nombre de codes CIM différents présents dans les séjours.',h:'n_distinct() ou length(unique()).',s:"resultat <- n_distinct(sejours$code_cim)",o:1,x:'n_distinct() compte les valeurs distinctes.'},
+{n:2,t:'La durée moyenne par diagnostic',e:'Range dans resultat la durée moyenne de séjour par code CIM, arrondie à une décimale, de la plus longue à la plus courte.',h:'mutate() une colonne duree, puis group_by() et summarise().',s:"resultat <- sejours |>\n  mutate(duree = as.numeric(as.Date(date_sortie) - as.Date(date_entree))) |>\n  group_by(code_cim) |>\n  summarise(dms = round(mean(duree), 1)) |>\n  arrange(desc(dms))",x:'La durée moyenne de séjour est un indicateur classique de l\'activité hospitalière.'},
+{n:2,t:'Le coût par établissement',e:'Range dans resultat le coût total des séjours par etab_id, du plus élevé au plus faible.',h:'group_by(), summarise(sum()), arrange(desc()).',s:"resultat <- sejours |>\n  group_by(etab_id) |>\n  summarise(cout_total = sum(cout)) |>\n  arrange(desc(cout_total))",o:1,x:'Un total par groupe, trié.'},
+{n:2,t:'Entrée et sortie',e:'Range dans resultat un tableau croisé du nombre de séjours par mode d\'entrée (en lignes) et de sortie (en colonnes).',h:'table(ligne, colonne).',s:"resultat <- table(sejours$mode_entree, sejours$mode_sortie)",o:1,x:'Un tableau de contingence.'},
+{n:2,t:'Les durées en classes',e:'Range dans resultat le nombre de séjours par classe de durée : 0 à 3 jours, 4 à 7 jours, 8 à 14 jours, 15 jours et plus.',h:'cut(duree, c(0, 4, 8, 15, 1000), right = FALSE, labels = ...), puis table().',s:"duree <- as.numeric(as.Date(sejours$date_sortie) - as.Date(sejours$date_entree))\nclasse <- cut(duree, breaks = c(0, 4, 8, 15, 1000), right = FALSE,\n              labels = c('0 à 3 jours', '4 à 7 jours', '8 à 14 jours', '15 jours et plus'))\nresultat <- table(classe)",o:1,x:'right = FALSE ferme les classes à gauche : [4, 8) contient 4 à 7.'},
+{n:2,t:'Le coût médian',e:'Range dans resultat le coût médian d\'un séjour selon le mode d\'entrée.',h:'median() dans summarise().',s:"resultat <- sejours |>\n  group_by(mode_entree) |>\n  summarise(cout_median = median(cout))",o:1,x:'La médiane résiste aux séjours très chers.'},
+{n:3,t:'Le coût moyen par chapitre',e:'Range dans resultat le coût moyen d\'un séjour par chapitre de la CIM, arrondi à l\'euro, du plus cher au moins cher.',h:'inner_join(diagnostics, by = \'code_cim\').',s:"resultat <- sejours |>\n  inner_join(diagnostics, by = 'code_cim') |>\n  group_by(chapitre) |>\n  summarise(cout_moyen = round(mean(cout))) |>\n  arrange(desc(cout_moyen))",o:1,x:'La jointure apporte le chapitre.'},
+{n:3,t:'Les séjours sans acte',e:'Range dans resultat le nombre de séjours sans aucun acte hospitalier.',h:'! inverse une condition : !(x %in% y).',s:"resultat <- sum(!(sejours$sejour_id %in% actes_hospitaliers$sejour_id))",o:1,x:'Un anti-join en une ligne. anti_join() de dplyr fait la même chose.'},
+{n:3,t:'L\'âge par diagnostic',e:'Range dans resultat l\'âge moyen à l\'entrée par code CIM, arrondi à une décimale, du plus âgé au plus jeune.',h:'Joins patients, âge = année d\'entrée moins année de naissance.',s:"resultat <- sejours |>\n  inner_join(patients, by = 'patient_id') |>\n  mutate(age = as.integer(substr(date_entree, 1, 4)) - annee_naissance) |>\n  group_by(code_cim) |>\n  summarise(age_moyen = round(mean(age), 1)) |>\n  arrange(desc(age_moyen))",x:'as.integer() convertit le texte de l\'année en nombre.'},
+{n:4,t:'Les réhospitalisations à 30 jours',e:'Range dans resultat le nombre de séjours suivis d\'un nouveau séjour du même patient qui commence au plus 30 jours après la sortie.',h:'arrange(patient_id, entree), group_by(patient_id), puis lead(entree).',s:"s <- sejours |>\n  mutate(entree = as.Date(date_entree), sortie = as.Date(date_sortie)) |>\n  arrange(patient_id, entree) |>\n  group_by(patient_id) |>\n  mutate(suivante = lead(entree)) |>\n  ungroup()\ndelai <- as.numeric(s$suivante - s$sortie)\nresultat <- sum(delai >= 0 & delai <= 30, na.rm = TRUE)",o:1,x:'lead() lit la ligne suivante dans chaque groupe. na.rm = TRUE ignore les derniers séjours, sans suivant.'},
+{n:4,t:'Les urgences mois par mois',e:'Range dans resultat, pour 2025, le mois (01 à 12), le nombre d\'entrées par les urgences et le cumul depuis janvier (colonne cumul).',h:'count() puis mutate(cumul = cumsum(n)).',s:"resultat <- sejours |>\n  filter(mode_entree == 'urgences', substr(date_entree, 1, 4) == '2025') |>\n  count(mois = substr(date_entree, 6, 7)) |>\n  mutate(cumul = cumsum(n))",o:1,x:'cumsum() additionne au fil des lignes.'},
+{n:4,t:'Le coût par statut et mode d\'entrée',e:'Range dans resultat un tableau du coût moyen arrondi à l\'euro, avec le statut de l\'établissement en lignes et le mode d\'entrée en colonnes.',h:'tapply(valeur, list(ligne, colonne), mean).',s:"m <- sejours |> inner_join(etablissements, by = 'etab_id')\nresultat <- round(tapply(m$cout, list(m$statut, m$mode_entree), mean))",o:1,x:'tapply avec deux facteurs donne une matrice croisée.'}],
+togo:[
+{n:1,t:'Les femmes chefs de ménage en milieu rural',e:'Range dans resultat le nombre de ménages ruraux dirigés par une femme.',h:'sum(cond1 & cond2).',s:"resultat <- sum(menages$milieu == 'rural' & menages$chef_sexe == 'F')",o:1,x:'& combine deux conditions.'},
+{n:1,t:'Les lieux de soins',e:'Range dans resultat la liste des lieux de soins cités, sans doublon et sans valeur vide, par ordre alphabétique.',h:'sort() retire les NA par défaut.',s:"resultat <- sort(unique(episodes$lieu))",o:1,x:'sort() écarte les valeurs manquantes, sauf avec na.last = TRUE.'},
+{n:1,t:'Les épisodes les plus coûteux',e:'Range dans resultat l\'episode_id, la maladie et la dépense des épisodes de plus de 300 000 FCFA, du plus cher au moins cher, puis par episode_id.',h:'arrange(desc(depense), episode_id).',s:"resultat <- episodes |>\n  filter(depense > 300000) |>\n  select(episode_id, maladie, depense) |>\n  arrange(desc(depense), episode_id)",o:1,x:'Un tri sur deux colonnes.'},
+{n:1,t:'La taille des ménages',e:'Range dans resultat le résumé statistique (summary) de la taille des ménages, arrondi à deux décimales.',h:'round(summary(...), 2).',s:"resultat <- round(summary(menages$taille), 2)",o:1,x:'Un premier coup d\'œil sur la distribution.'},
+{n:1,t:'Les ménages les plus aisés',e:'Range dans resultat le menage_id et la dépense annuelle des 5 ménages qui dépensent le plus.',h:'arrange(desc()), head(5), select().',s:"resultat <- menages |>\n  arrange(desc(depense_annuelle)) |>\n  head(5) |>\n  select(menage_id, depense_annuelle)",o:1,x:'Trier puis couper.'},
+{n:2,t:'Le recours par maladie',e:'Range dans resultat le pourcentage d\'épisodes avec recours par maladie, arrondi à une décimale, du plus élevé au plus faible.',h:'mean(a_consulte) dans summarise().',s:"resultat <- episodes |>\n  group_by(maladie) |>\n  summarise(pct = round(mean(a_consulte) * 100, 1)) |>\n  arrange(desc(pct))",o:1,x:'La moyenne d\'une indicatrice 0/1 donne un taux.'},
+{n:2,t:'Pourquoi ne pas se soigner ?',e:'Range dans resultat le nombre d\'épisodes par raison de non-recours, de la plus fréquente à la moins fréquente, sans les vides.',h:'filter(!is.na(...)), puis count(..., sort = TRUE).',s:"resultat <- episodes |>\n  filter(!is.na(raison_non_recours)) |>\n  count(raison_non_recours, sort = TRUE)",o:1,x:'count() garderait une ligne NA sans le filtre.'},
+{n:2,t:'L\'assurance par âge',e:'Range dans resultat le pourcentage d\'assurés par tranche d\'âge (0-4, 5-14, 15-59, 60 et plus), arrondi à une décimale, dans l\'ordre des âges.',h:'cut() puis tapply(assure, tranche, mean).',s:"tranche <- cut(individus$age, breaks = c(0, 5, 15, 60, 200), right = FALSE,\n               labels = c('0-4', '5-14', '15-59', '60 et plus'))\nresultat <- round(tapply(individus$assure, tranche, mean) * 100, 1)",o:1,x:'tapply applique une fonction par groupe et garde l\'ordre des classes.'},
+{n:2,t:'Maladie et recours',e:'Range dans resultat un tableau croisé du nombre d\'épisodes par maladie (en lignes) et par recours (0 ou 1, en colonnes).',h:'table().',s:"resultat <- table(episodes$maladie, episodes$a_consulte)",o:1,x:'Un tableau de contingence.'},
+{n:2,t:'La dépense médiane selon le recours',e:'Range dans resultat la dépense médiane par épisode selon a_consulte (0 ou 1).',h:'median() par groupe.',s:"resultat <- episodes |>\n  group_by(a_consulte) |>\n  summarise(mediane = median(depense))",o:1,x:'Sans recours, la dépense vient surtout de l\'automédication.'},
+{n:3,t:'Le recours selon le niveau de vie',e:'Range dans resultat le pourcentage d\'épisodes avec recours par quintile, arrondi à une décimale.',h:'Deux inner_join : individus puis menages.',s:"resultat <- episodes |>\n  inner_join(individus, by = 'individu_id') |>\n  inner_join(menages, by = 'menage_id') |>\n  group_by(quintile) |>\n  summarise(pct = round(mean(a_consulte) * 100, 1))",o:1,x:'On remonte de l\'épisode au ménage.'},
+{n:3,t:'L\'assurance par région',e:'Range dans resultat le pourcentage d\'individus assurés par nom de région, arrondi à une décimale, du plus élevé au plus faible.',h:'individus, menages, regions.',s:"resultat <- individus |>\n  inner_join(menages, by = 'menage_id') |>\n  inner_join(regions, by = 'region_id') |>\n  group_by(nom) |>\n  summarise(pct = round(mean(assure) * 100, 1)) |>\n  arrange(desc(pct))",o:1,x:'Deux jointures en chaîne.'},
+{n:3,t:'Les jeunes enfants et les soins',e:'Range dans resultat, par nom de région, le pourcentage d\'épisodes avec recours chez les moins de 5 ans, arrondi à une décimale, du plus élevé au plus faible.',h:'Trois jointures, puis filter(age < 5).',s:"resultat <- episodes |>\n  inner_join(individus, by = 'individu_id') |>\n  inner_join(menages, by = 'menage_id') |>\n  inner_join(regions, by = 'region_id') |>\n  filter(age < 5) |>\n  group_by(nom) |>\n  summarise(pct = round(mean(a_consulte) * 100, 1)) |>\n  arrange(desc(pct))",x:'Le filtre peut venir après les jointures.'},
+{n:4,t:'Les dépenses catastrophiques',e:'Range dans resultat le pourcentage de ménages dont la dépense de santé dépasse 10 % de la dépense annuelle, en comptant tous les ménages, arrondi à une décimale.',h:'Somme par ménage, left_join(), puis coalesce(dep_sante, 0).',s:"dep <- episodes |>\n  inner_join(individus, by = 'individu_id') |>\n  group_by(menage_id) |>\n  summarise(dep_sante = sum(depense))\nm <- menages |>\n  left_join(dep, by = 'menage_id') |>\n  mutate(dep_sante = coalesce(dep_sante, 0))\nresultat <- round(mean(m$dep_sante > 0.10 * m$depense_annuelle) * 100, 1)",o:1,x:'left_join() garde tous les ménages. C\'est l\'indicateur ODD 3.8.2 au seuil de 10 %.'},
+{n:4,t:'Le poids de la santé par quintile',e:'Range dans resultat la part de la dépense de santé dans la dépense totale des ménages par quintile, en % arrondi à deux décimales.',h:'Agrège au niveau du ménage d\'abord, puis rapport des sommes par quintile.',s:"dep <- episodes |>\n  inner_join(individus, by = 'individu_id') |>\n  group_by(menage_id) |>\n  summarise(dep_sante = sum(depense))\nresultat <- menages |>\n  left_join(dep, by = 'menage_id') |>\n  mutate(dep_sante = coalesce(dep_sante, 0)) |>\n  group_by(quintile) |>\n  summarise(part = round(sum(dep_sante) / sum(depense_annuelle) * 100, 2))",o:1,x:'Le rapport des sommes, pas la moyenne des rapports.'},
+{n:4,t:'La dépense de santé par tête',e:'Range dans resultat la dépense de santé moyenne par personne et par quintile, arrondie au franc, en comptant les ménages sans dépense.',h:'dep_sante / taille, puis moyenne par quintile.',s:"dep <- episodes |>\n  inner_join(individus, by = 'individu_id') |>\n  group_by(menage_id) |>\n  summarise(dep_sante = sum(depense))\nresultat <- menages |>\n  left_join(dep, by = 'menage_id') |>\n  mutate(par_tete = coalesce(dep_sante, 0) / taille) |>\n  group_by(quintile) |>\n  summarise(moyenne = round(mean(par_tete)))",o:1,x:'Ramener à la taille du ménage permet de comparer.'}],
+palu:[
+{n:1,t:'Les districts de savane',e:'Range dans resultat le nom et la population des districts de savane, du plus peuplé au moins peuplé.',h:'filter(), select(), arrange(desc()).',s:"resultat <- districts |>\n  filter(zone == 'savane') |>\n  select(nom, population) |>\n  arrange(desc(population))",o:1,x:'Filtrer, choisir, trier.'},
+{n:1,t:'Les semaines endeuillées',e:'Range dans resultat le nombre de couples district-semaine avec au moins un décès.',h:'sum(deces > 0).',s:"resultat <- sum(notifications$deces > 0)",o:1,x:'Chaque ligne est un district une semaine donnée.'},
+{n:1,t:'Les campagnes de 2025',e:'Range dans resultat les campagnes de 2025 (toutes les colonnes), triées par date de début.',h:'substr(date_debut, 1, 4) == \'2025\'.',s:"resultat <- campagnes |>\n  filter(substr(date_debut, 1, 4) == '2025') |>\n  arrange(date_debut)",o:1,x:'Les dates au format AAAA-MM-JJ se trient comme du texte.'},
+{n:1,t:'Les colonnes des notifications',e:'Range dans resultat le nom des colonnes de la table notifications.',h:'names().',s:"resultat <- names(notifications)",o:1,x:'names() liste les colonnes d\'un data.frame.'},
+{n:1,t:'Les semaines calmes',e:'Range dans resultat le nombre de couples district-semaine avec moins de 5 cas confirmés.',h:'sum(cas_confirmes < 5).',s:"resultat <- sum(notifications$cas_confirmes < 5)",o:1,x:'Peu de cas peut vouloir dire peu de tests.'},
+{n:2,t:'Les cas par année',e:'Range dans resultat le total des cas confirmés par année.',h:'group_by(annee), summarise(sum()).',s:"resultat <- notifications |>\n  group_by(annee) |>\n  summarise(cas = sum(cas_confirmes))",o:1,x:'Un total par groupe.'},
+{n:2,t:'Le taux de positivité',e:'Range dans resultat le taux de positivité 2025 de chaque district_id (cas sur tests, en %), arrondi à une décimale, du plus élevé au plus faible.',h:'Rapport des sommes dans summarise().',s:"resultat <- notifications |>\n  filter(annee == 2025) |>\n  group_by(district_id) |>\n  summarise(positivite = round(sum(cas_confirmes) / sum(tests_realises) * 100, 1)) |>\n  arrange(desc(positivite))",x:'Le rapport des sommes pondère chaque semaine par ses tests.'},
+{n:2,t:'La semaine la plus lourde',e:'Range dans resultat le numéro de la semaine de 2025 qui a compté le plus de cas, tous districts réunis.',h:'Total par semaine, puis which.max() ou slice_max().',s:"t <- notifications |>\n  filter(annee == 2025) |>\n  group_by(semaine) |>\n  summarise(cas = sum(cas_confirmes))\nresultat <- t$semaine[which.max(t$cas)]",o:1,x:'which.max() donne la position du maximum.'},
+{n:2,t:'Le district le plus touché en 2024',e:'Range dans resultat le district_id qui a compté le plus de cas en 2024.',h:'Total par district, puis which.max().',s:"t <- notifications |>\n  filter(annee == 2024) |>\n  group_by(district_id) |>\n  summarise(cas = sum(cas_confirmes))\nresultat <- t$district_id[which.max(t$cas)]",o:1,x:'On récupère l\'étiquette de la ligne maximale.'},
+{n:2,t:'Le bilan annuel des tests',e:'Range dans resultat un tableau par année avec tests (total), cas (total) et positivite (en %, arrondie à une décimale).',h:'summarise() avec trois colonnes.',s:"resultat <- notifications |>\n  group_by(annee) |>\n  summarise(tests = sum(tests_realises), cas = sum(cas_confirmes)) |>\n  mutate(positivite = round(cas / tests * 100, 1))",o:1,x:'On résume, puis on calcule sur les résumés.'},
+{n:3,t:'L\'incidence par district',e:'Range dans resultat l\'incidence 2025 pour 1 000 habitants par nom de district, arrondie à une décimale, de la plus forte à la plus faible.',h:'Joins districts pour la population.',s:"resultat <- notifications |>\n  filter(annee == 2025) |>\n  inner_join(districts, by = 'district_id') |>\n  group_by(nom, population) |>\n  summarise(cas = sum(cas_confirmes)) |>\n  ungroup() |>\n  mutate(incidence = round(cas / population * 1000, 1)) |>\n  select(nom, incidence) |>\n  arrange(desc(incidence))",x:'Rapporter les cas à la population permet de comparer des districts de tailles différentes.'},
+{n:3,t:'Les districts sans campagne',e:'Range dans resultat le nom des districts sans aucune campagne, par ordre alphabétique.',h:'anti_join() ou !(x %in% y).',s:"resultat <- districts |>\n  anti_join(campagnes, by = 'district_id') |>\n  arrange(nom) |>\n  select(nom)",o:1,x:'anti_join() garde les lignes sans correspondance.'},
+{n:3,t:'Les cas par zone et par année',e:'Range dans resultat un tableau du total des cas avec la zone en lignes et l\'année en colonnes.',h:'tapply(cas, list(zone, annee), sum).',s:"m <- notifications |> inner_join(districts, by = 'district_id')\nresultat <- tapply(m$cas_confirmes, list(m$zone, m$annee), sum)",o:1,x:'tapply croisé donne une matrice.'},
+{n:4,t:'La moyenne mobile',e:'Range dans resultat, pour Sirka en 2025, la semaine et la moyenne mobile des cas sur 4 semaines (la semaine et les 3 précédentes), arrondie à une décimale.',h:'Trie par semaine, puis sapply sur les positions : mean(x[max(1, i - 3):i]).',s:"sirka <- districts$district_id[districts$nom == 'Sirka']\nn <- notifications |>\n  filter(district_id == sirka, annee == 2025) |>\n  arrange(semaine)\nx <- n$cas_confirmes\nmoyenne <- sapply(seq_along(x), function(i) mean(x[max(1, i - 3):i]))\nresultat <- data.frame(semaine = n$semaine, moyenne = round(moyenne, 1))",o:1,x:'Une fenêtre glissante écrite à la main. Le paquet zoo propose rollmean().'},
+{n:4,t:'L\'évolution d\'une année sur l\'autre',e:'Range dans resultat district_id, annee, le total des cas et la variation en % par rapport à l\'année précédente (arrondie à une décimale), pour 2024 et 2025, trié par district puis année.',h:'Total par district et année, puis group_by(district_id) et lag(cas).',s:"resultat <- notifications |>\n  group_by(district_id, annee) |>\n  summarise(cas = sum(cas_confirmes), .groups = 'drop') |>\n  arrange(district_id, annee) |>\n  group_by(district_id) |>\n  mutate(variation = round((cas - lag(cas)) / lag(cas) * 100, 1)) |>\n  ungroup() |>\n  filter(annee >= 2024)",o:1,x:'lag() lit l\'année précédente dans chaque district.'},
+{n:4,t:'Le cumul à mi-année',e:'Range dans resultat, pour chaque district_id, le cumul des cas de 2025 atteint à la semaine 26.',h:'group_by(district_id), mutate(cumul = cumsum()), puis filter(semaine == 26).',s:"resultat <- notifications |>\n  filter(annee == 2025) |>\n  arrange(district_id, semaine) |>\n  group_by(district_id) |>\n  mutate(cumul = cumsum(cas_confirmes)) |>\n  ungroup() |>\n  filter(semaine == 26) |>\n  select(district_id, cumul)",x:'Un cumul par groupe repart de zéro à chaque district.'}],
+mutuelle:[
+{n:1,t:'Les formules proposées',e:'Range dans resultat le nom et la cotisation mensuelle des formules, de la moins chère à la plus chère.',h:'select(), arrange().',s:"resultat <- formules |>\n  select(nom, cotisation_mensuelle) |>\n  arrange(cotisation_mensuelle)",o:1,x:'Une table de référence, triée.'},
+{n:1,t:'Les départs',e:'Range dans resultat le nombre d\'adhérents qui ont résilié.',h:'sum(!is.na(...)).',s:"resultat <- sum(!is.na(adherents$date_resiliation))",o:1,x:'!is.na() repère les valeurs renseignées.'},
+{n:1,t:'Les impayés de 2025',e:'Range dans resultat le nombre de cotisations impayées en 2025.',h:'Deux conditions avec &.',s:"resultat <- sum(cotisations$statut == 'impayée' & substr(cotisations$mois, 1, 4) == '2025')",o:1,x:'Deux conditions combinées.'},
+{n:1,t:'Les adhérents de plus de 70 ans',e:'Range dans resultat le nombre d\'adhérents de plus de 70 ans en 2025.',h:'2025 - annee_naissance > 70.',s:"resultat <- sum(2025 - adherents$annee_naissance > 70)",o:1,x:'Un calcul et une comparaison sur toute la colonne.'},
+{n:1,t:'Les types de soins',e:'Range dans resultat la liste des types de soins, sans doublon, par ordre alphabétique.',h:'sort(unique()).',s:"resultat <- sort(unique(remboursements$type_soin))",o:1,x:'Une liste de référence.'},
+{n:2,t:'Les encaissements par année',e:'Range dans resultat le montant encaissé par année (cotisations payées ou en retard, pas les impayées).',h:'filter(statut != \'impayée\'), puis groupe sur substr(mois, 1, 4).',s:"resultat <- cotisations |>\n  filter(statut != 'impayée') |>\n  group_by(annee = substr(mois, 1, 4)) |>\n  summarise(encaisse = sum(montant))",o:1,x:'group_by() peut créer la variable de regroupement.'},
+{n:2,t:'Les remboursements par type',e:'Range dans resultat, par type de soin, le nombre de remboursements (nombre) et le total remboursé arrondi à l\'euro (total), du total le plus élevé au plus faible.',h:'summarise(nombre = n(), total = ...).',s:"resultat <- remboursements |>\n  group_by(type_soin) |>\n  summarise(nombre = n(), total = round(sum(montant_rembourse))) |>\n  arrange(desc(total))",o:1,x:'n() compte les lignes de chaque groupe.'},
+{n:2,t:'Le taux de prise en charge',e:'Range dans resultat la part des frais réels remboursée par type de soin, en % arrondi à une décimale, de la plus forte à la plus faible.',h:'Rapport des sommes.',s:"resultat <- remboursements |>\n  group_by(type_soin) |>\n  summarise(prise_en_charge = round(sum(montant_rembourse) / sum(frais_reels) * 100, 1)) |>\n  arrange(desc(prise_en_charge))",x:'Le complément est le reste à charge.'},
+{n:2,t:'Les frais moyens par type',e:'Range dans resultat les frais réels moyens par type de soin, arrondis au centime, du plus élevé au plus faible.',h:'mean() par groupe.',s:"resultat <- remboursements |>\n  group_by(type_soin) |>\n  summarise(frais_moyens = round(mean(frais_reels), 2)) |>\n  arrange(desc(frais_moyens))",x:'L\'hospitalisation coûte bien plus qu\'une consultation.'},
+{n:2,t:'Les remboursements par trimestre',e:'Range dans resultat le total remboursé en 2025 par trimestre (1 à 4), arrondi à l\'euro.',h:'Trimestre = (mois - 1) %/% 3 + 1.',s:"resultat <- remboursements |>\n  filter(substr(date_soin, 1, 4) == '2025') |>\n  mutate(trimestre = (as.integer(substr(date_soin, 6, 7)) - 1) %/% 3 + 1) |>\n  group_by(trimestre) |>\n  summarise(total = round(sum(montant_rembourse)))",o:1,x:'%/% est la division entière en R.'},
+{n:3,t:'L\'encaissé par formule',e:'Range dans resultat le total encaissé (hors impayés) par nom de formule, du plus élevé au plus faible.',h:'cotisations, adherents, formules.',s:"resultat <- cotisations |>\n  filter(statut != 'impayée') |>\n  inner_join(adherents, by = 'adherent_id') |>\n  inner_join(formules, by = 'formule_id') |>\n  group_by(nom) |>\n  summarise(encaisse = sum(montant)) |>\n  arrange(desc(encaisse))",o:1,x:'La cotisation connaît l\'adhérent, l\'adhérent connaît sa formule.'},
+{n:3,t:'Les adhérents jamais remboursés',e:'Range dans resultat le nombre d\'adhérents qui n\'ont reçu aucun remboursement.',h:'!(x %in% y).',s:"resultat <- sum(!(adherents$adherent_id %in% remboursements$adherent_id))",o:1,x:'Ils cotisent sans coûter : c\'est la mutualisation.'},
+{n:3,t:'Le reste à charge par formule',e:'Range dans resultat le reste à charge moyen par remboursement (frais réels moins remboursement), par nom de formule, arrondi au centime, du plus élevé au plus faible.',h:'Deux jointures, puis mutate(reste = ...).',s:"resultat <- remboursements |>\n  inner_join(adherents, by = 'adherent_id') |>\n  inner_join(formules, by = 'formule_id') |>\n  mutate(reste = frais_reels - montant_rembourse) |>\n  group_by(nom) |>\n  summarise(reste_moyen = round(mean(reste), 2)) |>\n  arrange(desc(reste_moyen))",x:'La formule la moins chère laisse le plus à payer.'},
+{n:4,t:'Le ratio sinistres sur primes',e:'Range dans resultat le ratio sinistres sur primes 2025 par nom de formule (total remboursé sur total encaissé, en %), arrondi à une décimale.',h:'Calcule primes et sinistres par formule séparément, puis joins-les.',s:"primes <- cotisations |>\n  filter(statut != 'impayée', substr(mois, 1, 4) == '2025') |>\n  inner_join(adherents, by = 'adherent_id') |>\n  group_by(formule_id) |>\n  summarise(encaisse = sum(montant))\nsinistres <- remboursements |>\n  filter(substr(date_soin, 1, 4) == '2025') |>\n  inner_join(adherents, by = 'adherent_id') |>\n  group_by(formule_id) |>\n  summarise(rembourse = sum(montant_rembourse))\nresultat <- formules |>\n  inner_join(primes, by = 'formule_id') |>\n  inner_join(sinistres, by = 'formule_id') |>\n  mutate(ratio = round(rembourse / encaisse * 100, 1)) |>\n  select(nom, ratio)",x:'Joindre directement cotisations et remboursements multiplierait les lignes. Au-dessus de 100 %, la formule perd de l\'argent.'},
+{n:4,t:'Le cumul des encaissements',e:'Range dans resultat, pour 2025, le mois, le montant encaissé du mois (hors impayés) et le cumul (colonne cumul).',h:'group_by(mois), summarise(), mutate(cumul = cumsum()).',s:"resultat <- cotisations |>\n  filter(statut != 'impayée', substr(mois, 1, 4) == '2025') |>\n  group_by(mois) |>\n  summarise(encaisse = sum(montant)) |>\n  mutate(cumul = cumsum(encaisse))",o:1,x:'Le cumul avance au fil des mois.'},
+{n:4,t:'Les mauvais payeurs',e:'Range dans resultat le nombre d\'adhérents qui ont plus de 3 cotisations impayées.',h:'Filtre les impayées, count(adherent_id), puis compare n à 3.',s:"impayes <- cotisations |>\n  filter(statut == 'impayée') |>\n  count(adherent_id)\nresultat <- sum(impayes$n > 3)",o:1,x:'count() sur un identifiant compte les lignes par individu.'}],
+banque:[
+{n:1,t:'Les gros prêts immobiliers',e:'Range dans resultat le pret_id et le montant des prêts immobiliers de plus de 250 000 euros, du plus gros au plus petit, puis par pret_id.',h:'filter() à deux conditions, arrange(desc(montant), pret_id).',s:"resultat <- prets |>\n  filter(objet == 'immobilier', montant > 250000) |>\n  select(pret_id, montant) |>\n  arrange(desc(montant), pret_id)",o:1,x:'Un filtre à deux conditions et un tri à deux clés.'},
+{n:1,t:'Les clients étudiants',e:'Range dans resultat le nombre de clients étudiants.',h:'sum(categorie_pro == \'étudiant\').',s:"resultat <- sum(clients$categorie_pro == 'étudiant')",o:1,x:'Compter les TRUE.'},
+{n:1,t:'Les prêts en défaut',e:'Range dans resultat le nombre de prêts en défaut.',h:'sum(statut == \'défaut\').',s:"resultat <- sum(prets$statut == 'défaut')",o:1,x:'Le défaut de paiement est l\'événement que le métier du crédit cherche à prévoir.'},
+{n:1,t:'Les prêts de 2025',e:'Range dans resultat le nombre de prêts accordés en 2025.',h:'substr(date_octroi, 1, 4).',s:"resultat <- sum(substr(prets$date_octroi, 1, 4) == '2025')",o:1,x:'Une comparaison sur une partie du texte.'},
+{n:1,t:'Le revenu médian',e:'Range dans resultat le revenu mensuel médian des clients.',h:'median().',s:"resultat <- median(clients$revenu_mensuel)",o:1,x:'Le revenu médian sépare les clients en deux moitiés.'},
+{n:2,t:'Le montant moyen par objet',e:'Range dans resultat le montant moyen emprunté par objet, arrondi à l\'euro, du plus élevé au plus faible.',h:'group_by(objet), summarise(mean()).',s:"resultat <- prets |>\n  group_by(objet) |>\n  summarise(montant_moyen = round(mean(montant))) |>\n  arrange(desc(montant_moyen))",o:1,x:'L\'immobilier écrase les autres objets.'},
+{n:2,t:'Le taux selon l\'année',e:'Range dans resultat le taux annuel moyen par année d\'octroi, arrondi à deux décimales.',h:'group_by(annee = substr(date_octroi, 1, 4)).',s:"resultat <- prets |>\n  group_by(annee = substr(date_octroi, 1, 4)) |>\n  summarise(taux_moyen = round(mean(taux_annuel), 2))",o:1,x:'Dans cette base fictive, les taux montent d\'année en année.'},
+{n:2,t:'La répartition des statuts',e:'Range dans resultat le statut et sa part en % (arrondie à une décimale), de la plus grande à la plus petite.',h:'count(statut, sort = TRUE), puis mutate(pct = n / sum(n) * 100).',s:"resultat <- prets |>\n  count(statut, sort = TRUE) |>\n  mutate(pct = round(n / sum(n) * 100, 1)) |>\n  select(statut, pct)",o:1,x:'sum(n) dans mutate() porte sur toute la table.'},
+{n:2,t:'Les montants prêtés par objet',e:'Range dans resultat le montant total prêté par objet, du plus élevé au plus faible.',h:'summarise(sum()).',s:"resultat <- prets |>\n  group_by(objet) |>\n  summarise(total = sum(montant)) |>\n  arrange(desc(total))",o:1,x:'L\'immobilier représente l\'essentiel des encours.'},
+{n:3,t:'Le défaut selon la profession',e:'Range dans resultat le taux de défaut par catégorie professionnelle (en %), arrondi à une décimale, du plus élevé au plus faible.',h:'inner_join(clients), puis mean(statut == \'défaut\').',s:"resultat <- prets |>\n  inner_join(clients, by = 'client_id') |>\n  group_by(categorie_pro) |>\n  summarise(taux_defaut = round(mean(statut == 'défaut') * 100, 1)) |>\n  arrange(desc(taux_defaut))",x:'La moyenne d\'une condition donne une proportion.'},
+{n:3,t:'Les clients trop endettés',e:'Range dans resultat le nombre de prêts dont la mensualité dépasse 35 % du revenu mensuel du client.',h:'Joins, puis sum(mensualite / revenu_mensuel > 0.35).',s:"m <- prets |> inner_join(clients, by = 'client_id')\nresultat <- sum(m$mensualite / m$revenu_mensuel > 0.35)",o:1,x:'35 % est le plafond de taux d\'effort recommandé aux banques en France. Ici, prêt par prêt.'},
+{n:3,t:'Le revenu des emprunteurs en défaut',e:'Range dans resultat le revenu mensuel moyen des emprunteurs, arrondi à l\'euro, selon que le prêt est en défaut (TRUE) ou non (FALSE).',h:'group_by(defaut = statut == \'défaut\').',s:"resultat <- prets |>\n  inner_join(clients, by = 'client_id') |>\n  group_by(defaut = statut == 'défaut') |>\n  summarise(revenu_moyen = round(mean(revenu_mensuel)))",o:1,x:'On peut regrouper sur une condition.'},
+{n:3,t:'Les clients multi-emprunteurs',e:'Range dans resultat le nombre de clients qui ont plus d\'un prêt.',h:'table(prets$client_id) puis compare à 1.',s:"resultat <- sum(table(prets$client_id) > 1)",o:1,x:'table() sur un identifiant compte les lignes par client.'},
+{n:4,t:'Le défaut par quintile de revenu',e:'Range dans resultat le taux de défaut (en %, arrondi à une décimale) par quintile de revenu des emprunteurs, du quintile 1 (plus bas revenus) au quintile 5.',h:'ntile(revenu_mensuel, 5) découpe en cinq groupes de même taille.',s:"resultat <- prets |>\n  inner_join(clients, by = 'client_id') |>\n  mutate(quintile = ntile(revenu_mensuel, 5)) |>\n  group_by(quintile) |>\n  summarise(taux_defaut = round(mean(statut == 'défaut') * 100, 1))",o:1,x:'ntile() coupe par rangs, en groupes de même effectif.'},
+{n:4,t:'Retrouver la mensualité',e:'Recalcule la mensualité avec la formule M = C × i / (1 − (1 + i)^(−n)), avec i = taux_annuel / 1200 et n = duree_mois. Range dans resultat le plus grand écart absolu avec la colonne mensualite, arrondi à deux décimales.',h:'Calcul vectorisé, puis max(abs()).',s:"i <- prets$taux_annuel / 1200\nn <- prets$duree_mois\nm <- prets$montant * i / (1 - (1 + i)^(-n))\nresultat <- round(max(abs(m - prets$mensualite)), 2)",o:1,x:'R calcule sur tout le vecteur d\'un coup, sans boucle.'},
+{n:4,t:'Les retards de plus de 30 jours',e:'Range dans resultat le nombre d\'échéances de 2025 en retard de plus de 30 jours, par mois (01 à 12).',h:'filter(), puis count(mois = substr(date_echeance, 6, 7)).',s:"resultat <- echeances |>\n  filter(substr(date_echeance, 1, 4) == '2025', jours_retard > 30) |>\n  count(mois = substr(date_echeance, 6, 7))",o:1,x:'Le retard de plus de 30 jours est un seuil d\'alerte classique.'},
+{n:4,t:'Le défaut par génération de prêts',e:'Range dans resultat le taux de défaut (en %, arrondi à une décimale) par année d\'octroi.',h:'group_by(annee = substr(date_octroi, 1, 4)).',s:"resultat <- prets |>\n  group_by(annee = substr(date_octroi, 1, 4)) |>\n  summarise(taux_defaut = round(mean(statut == 'défaut') * 100, 1))",o:1,x:'Les générations récentes ont eu moins de temps pour faire défaut.'},
+{n:4,t:'Le taux d\'effort cumulé',e:'Range dans resultat le nombre de clients dont la somme des mensualités dépasse 35 % du revenu mensuel.',h:'Somme par client, joins clients, puis compare.',s:"m <- prets |>\n  group_by(client_id) |>\n  summarise(total_mens = sum(mensualite)) |>\n  inner_join(clients, by = 'client_id')\nresultat <- sum(m$total_mens / m$revenu_mensuel > 0.35)",o:1,x:'Le taux d\'effort se calcule sur tous les crédits d\'un client.'},
+{n:4,t:'Le défaut selon l\'ancienneté',e:'Range dans resultat le taux de défaut (en %, arrondi à une décimale) par ancienneté à la banque : moins de 2 ans, 2 à 4 ans, 5 à 9 ans, 10 ans et plus.',h:'cut(), puis tapply(statut == \'défaut\', classe, mean).',s:"m <- prets |> inner_join(clients, by = 'client_id')\nclasse <- cut(m$anciennete_banque, breaks = c(0, 2, 5, 10, 100), right = FALSE,\n              labels = c('moins de 2 ans', '2 à 4 ans', '5 à 9 ans', '10 ans et plus'))\nresultat <- round(tapply(m$statut == 'défaut', classe, mean) * 100, 1)",o:1,x:'Regarde la taille des écarts avant de conclure : de petits écarts sur peu de défauts peuvent venir du hasard.'},
+{n:4,t:'Le délai avant le premier gros retard',e:'Pour les prêts qui ont connu un retard de plus de 30 jours, range dans resultat le délai moyen en mois entre l\'octroi et la première échéance concernée, arrondi à une décimale.',h:'min(date_echeance) par prêt, joins prets, puis différence en mois avec substr().',s:"premier <- echeances |>\n  filter(jours_retard > 30) |>\n  group_by(pret_id) |>\n  summarise(premier = min(date_echeance))\nm <- prets |> inner_join(premier, by = 'pret_id')\nmois <- (as.integer(substr(m$premier, 1, 4)) - as.integer(substr(m$date_octroi, 1, 4))) * 12 +\n  (as.integer(substr(m$premier, 6, 7)) - as.integer(substr(m$date_octroi, 6, 7)))\nresultat <- round(mean(mois), 1)",o:1,x:'Le délai avant défaut est une première approche de l\'analyse de survie, avec le paquet survival.'}]};
+
+</script>
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NIV=['','Repérer','Résumer','Croiser','Analyser'];
+const NIVD=['','filtrer, trier, sélectionner','regrouper et compter','fusionner les tables','fenêtres, découpages, tableaux croisés'];
+const KEY='atelier-r-sante-v1';
+let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const THEMES=META.map(m=>Object.assign({},m,{defis:RD[m.id].slice().sort((a,b)=>a.n-b.n)}));
+let SQL=null,py=null,db=null,theme=THEMES[0],cur=-1,drafts={},busy=false;
+const builders={buildVille,buildHopital,buildTogo,buildPalu,buildMutuelle,buildBanque};
+const id=(t,i)=>t.id+':'+i;
+const total=THEMES.reduce((a,t)=>a+t.defis.length,0);
+const TYP={INTEGER:'integer',REAL:'numeric',TEXT:'character'};
+
+function progress(){
+  const ok=Object.keys(done).length;$('nOk').textContent=ok;$('nTot').textContent=total;$('barI').style.width=(100*ok/total)+'%';
+  $('themes').innerHTML=THEMES.map(t=>{const n=t.defis.filter((d,i)=>done[id(t,i)]).length;
+    return `<button aria-pressed="${t===theme}" data-t="${t.id}"><b>${esc(t.nom)}</b><small><em>${n} / ${t.defis.length}</em> défis</small></button>`}).join('');
+}
+function list(){
+  let h=`<button class="d sand" data-i="-1" aria-current="${cur===-1}"><i>›</i>Bac à sable</button>`;
+  for(let n=1;n<=4;n++){const ds=theme.defis.map((d,i)=>[d,i]).filter(x=>x[0].n===n);if(!ds.length)continue;
+    const k=ds.filter(x=>done[id(theme,x[1])]).length;
+    h+=`<div class="lvl">Niveau ${n} · ${NIV[n]} <small>${k} / ${ds.length}</small></div>`;
+    h+=ds.map(([d,i])=>`<button class="d${done[id(theme,i)]?' ok':''}" data-i="${i}" aria-current="${cur===i}"><i>${done[id(theme,i)]?'✓':''}</i>${i+1}. ${esc(d.t)}</button>`).join('')}
+  $('list').innerHTML=h;
+}
+function schema(){
+  const f=$('q').value.trim().toLowerCase();
+  $('tabs').innerHTML=Object.entries(theme.desc).map(([t,[d,cols]])=>{
+    const info=db.exec(`PRAGMA table_info(${t})`)[0].values,fk=db.exec(`PRAGMA foreign_key_list(${t})`);
+    const fks=fk.length?Object.fromEntries(fk[0].values.map(v=>[v[3],v[2]])):{};
+    const n=db.exec(`SELECT COUNT(*) FROM ${t}`)[0].values[0][0];
+    const rows=info.filter(c=>!f||t.includes(f)||c[1].toLowerCase().includes(f)||(cols[c[1]]||'').toLowerCase().includes(f));
+    if(!rows.length)return'';
+    return `<div class="tb"><button data-ins="${t}">${t}<small>${n.toLocaleString('fr-FR')} lignes</small></button><p>${esc(d)}</p><div class="cols">${rows.map(c=>
+      `<button data-ins="${c[1]}" title="${esc(cols[c[1]]||'')}"><code>${c[1]}</code><em>${TYP[c[2]]||c[2]}${fks[c[1]]?' · réf. '+fks[c[1]]:''}</em><span>${esc(cols[c[1]]||'')}</span></button>`).join('')}</div></div>`}).join('');
+}
+function clearRes(){$('resBody').innerHTML='<p class="empty">Lance ton code pour voir le résultat ici.</p>';$('resN').textContent='';$('out').hidden=true;$('img').hidden=true}
+function show(i){
+  drafts[id(theme,cur)]=$('sql').value;cur=i;
+  const d=theme.defis[i];
+  $('sol').className='';$('msg').className='';$('msg').textContent='';
+  if(i<0){$('eTitre').textContent='Bac à sable · '+theme.nom;$('eTag').textContent='Exploration libre';$('eTxt').textContent=theme.accroche+' Écris le code que tu veux. Les graphiques (plot, hist, barplot) s\'affichent aussi.';
+    $('bChk').hidden=$('bHint').hidden=$('bSol').hidden=true;
+    const t0=Object.keys(theme.desc).slice(-1)[0];$('sql').value=drafts[id(theme,-1)]||`# Les tables sont déjà chargées : ${Object.keys(theme.desc).join(', ')}\nhead(${t0}, 8)`}
+  else{$('eTitre').textContent=(i+1)+'. '+d.t;$('eTag').textContent='Niveau '+d.n+' · '+NIV[d.n]+', '+NIVD[d.n]+(done[id(theme,i)]?' · réussi':'');$('eTxt').textContent=d.e+(d.o?' L\'ordre des lignes compte.':'');
+    $('bChk').hidden=$('bHint').hidden=$('bSol').hidden=false;$('sql').value=drafts[id(theme,i)]||'resultat <- '}
+  clearRes();list();
+}
+function render(r){
+  $('out').hidden=!r.sortie;$('out').textContent=r.sortie||'';
+  if(r.image){$('img').src='data:image/png;base64,'+r.image;$('img').hidden=false}else $('img').hidden=true;
+  const t=r.table;
+  if(!t){$('resN').textContent='';$('resBody').innerHTML=r.sortie||r.image?'':'<p class="empty">Le code s\'est exécuté sans renvoyer de valeur. Termine par le nom d\'un objet, ou range ta réponse dans resultat.</p>';return}
+  $('resN').textContent=t.n+' ligne'+(t.n>1?'s':'')+(t.n>500?', 500 affichées':'');
+  $('resBody').innerHTML=`<div class="tw"><table><thead><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(v=>`<tr>${v.map(x=>x===null?'<td class="null">vide</td>':typeof x==='number'?`<td class="n">${esc(x.toLocaleString('fr-FR',{maximumFractionDigits:4}))}</td>`:`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function say(t,c){$('msg').textContent=t;$('msg').className='on '+c;$('msg').style.whiteSpace='pre-wrap'}
+async function runR(expr,env){
+  const sh=await new py.Shelter();
+  try{
+    const r=await sh.captureR(expr,{env,withAutoprint:false,captureStreams:true,captureConditions:false,captureGraphics:{width:640,height:420}});
+    const v=await r.result.toJs();const out=JSON.parse(v.values[0]);
+    const err=r.output.filter(o=>o.type==='stderr').map(o=>o.data).join('\n');
+    if(err)out.sortie=(out.sortie?out.sortie+'\n':'')+err;
+    if(r.images&&r.images.length){const im=r.images[r.images.length-1],c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);out.image=c.toDataURL('image/png').split(',')[1]}
+    return out;
+  }finally{sh.purge()}
+}
+async function lancer(){
+  if(busy||!py)return;const code=$('sql').value;if(!code.trim()){say('Écris d\'abord du code.','info');return}
+  busy=true;$('bRun').textContent='Exécution…';
+  try{const r=await runR('.executer(code)',{code});
+    if(!r.ok){say('Erreur R :\n'+r.erreur+(r.piste?'\n\nPiste : '+r.piste:''),'bad');$('msg').style.whiteSpace='pre-wrap';clearRes()}else{render(r)}}
+  catch(e){say('Erreur : '+e.message,'bad')}
+  busy=false;$('bRun').textContent='Lancer';
+}
+async function verifier(){
+  if(busy||!py)return;const d=theme.defis[cur],code=$('sql').value;
+  busy=true;$('bChk').textContent='Vérification…';$('msg').style.whiteSpace='';
+  try{const r=await runR('.verifier(code, sol, ordre)',{code,sol:d.s,ordre:!!d.o});
+    if(r.table||r.sortie||r.image)render(r);
+    const m={ok:'Bravo, c\'est juste. '+d.x,
+      absent:'Ton code tourne, mais l\'objet resultat n\'existe pas. Écris resultat <- … pour ranger ta réponse.',
+      erreur:'Erreur R : '+(r.erreur||'')+(r.piste?'\n\nPiste : '+r.piste:''),
+      colonnes:`Pas encore. Ton résultat a ${r.obtenu} colonne(s), il en faut ${r.attendu}. Un vecteur nommé ou une table comptent leurs étiquettes comme une colonne.`,
+      lignes:`Pas encore. Ton résultat a ${r.obtenu} ligne(s), il en faut ${r.attendu}.`,
+      ordre:'Les bonnes valeurs sont là, mais pas dans le bon ordre. Regarde ton arrange() ou ton tri.',
+      valeurs:'La forme est bonne, mais certaines valeurs diffèrent. Vérifie tes filtres, tes arrondis et tes jointures.'}[r.verdict];
+    if(r.verdict==='ok'){done[id(theme,cur)]=1;save();progress();list();$('eTag').textContent='Niveau '+d.n+' · '+NIV[d.n]+', '+NIVD[d.n]+' · réussi'}
+    say(m,r.verdict==='ok'?'good':'bad')}
+  catch(e){say('Erreur : '+e.message,'bad')}
+  busy=false;$('bChk').textContent='Vérifier';
+}
+function charger(t){
+  drafts[id(theme,cur)]=$('sql').value;theme=t;cur=-1;$('status').textContent='Construction de la base « '+t.nom+' »…';
+  setTimeout(async()=>{try{if(db)db.close();db=builders[t.build](SQL);
+    const dir='/home/web_user/'+t.id;try{await py.FS.mkdir(dir)}catch(e){}
+    const q=v=>v===null?'':typeof v==='string'?'"'+v.replace(/"/g,'""')+'"':String(v);
+    for(const tb of Object.keys(t.desc)){const r=db.exec(`SELECT * FROM ${tb}`)[0];
+      const csv=r.columns.map(c=>'"'+c+'"').join(',')+'\n'+r.values.map(l=>l.map(q).join(',')).join('\n')+'\n';
+      await py.FS.writeFile(dir+'/'+tb+'.csv',new TextEncoder().encode(csv))}
+    await py.evalRVoid('.charger(d)',{env:{d:dir}});
+    $('status').textContent='Base « '+t.nom+' » prête : '+Object.keys(t.desc).length+' DataFrames, '+t.defis.length+' défis, données fictives.';
+    progress();schema();show(-1)}catch(e){$('status').textContent='Impossible de construire la base : '+e.message}},20);
+}
+
+$('themes').onclick=e=>{const b=e.target.closest('button[data-t]');if(b&&py)charger(THEMES.find(t=>t.id===b.dataset.t))};
+$('list').onclick=e=>{const b=e.target.closest('button[data-i]');if(b)show(+b.dataset.i)};
+$('tabs').onclick=e=>{const b=e.target.closest('button[data-ins]');if(!b)return;const ta=$('sql'),s=ta.selectionStart,w=b.dataset.ins;
+  ta.value=ta.value.slice(0,s)+w+ta.value.slice(ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=s+w.length};
+$('q').oninput=schema;
+$('bRun').onclick=()=>{$('msg').className='';$('msg').style.whiteSpace='';lancer()};
+$('bChk').onclick=verifier;
+$('bHint').onclick=()=>say('Indice : '+theme.defis[cur].h,'info');
+$('bSol').onclick=()=>{const d=theme.defis[cur];$('solCode').textContent=d.s;$('solTxt').textContent=d.x;$('sol').className='on';$('sol').scrollIntoView({block:'nearest'})};
+$('bReset').onclick=()=>py&&charger(theme);
+$('bClear').onclick=()=>{done={};save();progress();list();say('Ta progression a été effacée.','info')};
+$('sql').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('msg').className='';lancer()}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const t=e.target,s=t.selectionStart;t.value=t.value.slice(0,s)+'    '+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=s+4}};
+
+$('nTot').textContent=total;progress();
+(async()=>{
+  try{
+    if(typeof initSqlJs==='undefined')throw new Error('les bibliothèques n\'ont pas pu se charger. Vérifie ta connexion puis recharge la page');
+    SQL=await initSqlJs();
+    $('status').textContent='Démarrage de R…';
+    const {WebR}=await import(window.WEBR_URL||'https://cdn.jsdelivr.net/npm/webr@0.4.2/dist/webr.mjs');
+    py=new WebR();await py.init();
+    $('status').textContent='Installation de dplyr et jsonlite (première fois : environ 30 secondes)…';
+    await py.installPackages(['dplyr','jsonlite'],{quiet:true});
+    await py.evalRVoid('suppressPackageStartupMessages(library(dplyr))');
+    await py.evalRVoid($('helper').textContent);
+    charger(THEMES[0]);
+  }catch(e){$('status').textContent='R n\'a pas pu démarrer : '+e.message+'.'}
+})();
+}
+
+</script>
+<script>window.LANG='r'</script>
+<script>
+{
+// Coloration syntaxique de l'éditeur et des solutions (SQL, Python ou R selon window.LANG)
+const LANG=window.LANG||'sql';
+const KW={
+sql:'select from where group by order having limit join left right inner outer on as and or not in is null distinct case when then else end with over partition between like desc asc exists union all cast rows preceding following current row insert update delete create table values set into',
+python:'def return if elif else for while in import from as and or not is none true false lambda with try except finally class pass break continue yield global',
+r:'function if else for while in repeat return next break true false null na na_integer_ na_real_ na_character_ inf nan library require'}[LANG].split(' ');
+const K=new Set(KW);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const com=LANG==='sql'?'--[^\\n]*':'#[^\\n]*';
+const re=new RegExp(com+"|'(?:[^'\\\\]|\\\\.|'')*'?|\"(?:[^\"\\\\]|\\\\.)*\"?|\\b\\d+(?:\\.\\d+)?\\b|[A-Za-z_\\u00C0-\\u017F][\\w.\\u00C0-\\u017F]*|\\|>|%[^%\\s]*%|<-|[\\s\\S]",'g');
+function hl(code){
+  let out='';const toks=code.match(re)||[];
+  for(let i=0;i<toks.length;i++){const t=toks[i];
+    if((LANG==='sql'&&t.startsWith('--'))||(LANG!=='sql'&&t[0]==='#'))out+=`<span class="hc">${esc(t)}</span>`;
+    else if(t[0]==="'"||t[0]==='"')out+=`<span class="hs">${esc(t)}</span>`;
+    else if(/^\d/.test(t))out+=`<span class="hn">${esc(t)}</span>`;
+    else if(t==='|>'||t==='<-'||/^%.*%$/.test(t))out+=`<span class="ho">${esc(t)}</span>`;
+    else if(/^[A-Za-z_À-ſ]/.test(t)){
+      let j=i+1;while(toks[j]&&/^\s$/.test(toks[j]))j++;
+      if(K.has(t.toLowerCase()))out+=`<span class="hk">${esc(t)}</span>`;
+      else if(toks[j]==='(')out+=`<span class="hf">${esc(t)}</span>`;
+      else out+=esc(t);
+    }else out+=esc(t);
+  }
+  return out;
+}
+const st=document.createElement('style');
+st.textContent=`.edw{position:relative}
+.edw pre.hlv{position:absolute;inset:0;margin:0;border:0;border-radius:0;background:transparent;pointer-events:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;font:15px/1.6 'JetBrains Mono',ui-monospace,monospace;padding:14px;color:var(--ink);tab-size:2}
+.edw textarea{position:relative;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);white-space:pre-wrap;overflow-wrap:break-word}
+.edw textarea::selection{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.hk{color:light-dark(#15803d,#4ade80);font-weight:600}.hf{color:light-dark(#15803d,#4ade80)}
+.hs,.hn{color:light-dark(#b45309,#fbbf24)}.hc{color:light-dark(#6b7280,#9ca3af);font-style:italic}.ho{color:light-dark(#be185d,#f472b6)}
+#solCode{white-space:pre-wrap}`;
+document.head.appendChild(st);
+const ta=document.getElementById('sql'),sol=document.getElementById('solCode');
+const wrap=document.createElement('div');wrap.className='edw';ta.parentNode.insertBefore(wrap,ta);
+const pre=document.createElement('pre');pre.className='hlv';pre.setAttribute('aria-hidden','true');wrap.appendChild(pre);wrap.appendChild(ta);
+let last=null,lastSol=null;
+(function loop(){
+  if(ta.value!==last){last=ta.value;pre.innerHTML=hl(last)+'\n'}
+  if(pre.scrollTop!==ta.scrollTop)pre.scrollTop=ta.scrollTop;
+  if(sol&&sol.textContent!==lastSol&&!sol.dataset.hl){const t=sol.textContent;sol.innerHTML=hl(t);sol.dataset.hl='1';lastSol=sol.textContent}
+  requestAnimationFrame(loop);
+})();
+ta.addEventListener('scroll',()=>{pre.scrollTop=ta.scrollTop});
+// Quand une nouvelle solution est écrite par textContent, on la recolore
+new MutationObserver(()=>{if(sol.dataset.hl&&sol.textContent!==lastSol){delete sol.dataset.hl}}).observe(sol,{childList:true,characterData:true,subtree:true});
+}
+
+</script>
+
+</body>
+</html>
